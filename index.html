@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Dinner</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --orange: #e8622a; --orange-dark: #c94e1e; --orange-light: #fdf3ee;
+      --cream: #faf8f5; --white: #ffffff; --border: #e8e2d9;
+      --text: #1a1a1a; --text-muted: #7a6f64; --text-light: #b0a89e;
+      --radius: 14px; --radius-sm: 8px; --star: #f59e0b;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08); --shadow-hover: 0 6px 24px rgba(0,0,0,0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; font-size: 15px; }
+
+    /* NAV */
+    .topnav { background: var(--white); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+    .topnav-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; padding: 0 16px; height: 58px; gap: 4px; }
+    .nav-logo { font-size: 20px; font-weight: 700; color: var(--orange); text-decoration: none; display: flex; align-items: center; gap: 6px; margin-right: 12px; cursor: pointer; white-space: nowrap; }
+    .nav-logo span { font-size: 22px; }
+    .nav-links { display: flex; gap: 2px; flex: 1; }
+    .nav-btn { background: none; border: none; padding: 7px 13px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: background 0.15s, color 0.15s; white-space: nowrap; }
+    .nav-btn:hover { background: var(--cream); color: var(--text); }
+    .nav-btn.active { background: var(--orange-light); color: var(--orange); font-weight: 600; }
+    .nav-user { background: var(--orange-light); border: 2px solid var(--orange); border-radius: 20px; padding: 5px 12px; font-size: 14px; font-weight: 600; color: var(--orange); cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; margin-left: auto; transition: background 0.15s; }
+    .nav-user:hover { background: var(--orange); color: var(--white); }
+
+    /* PAGES */
+    .page { display: none; max-width: 960px; margin: 0 auto; padding: 28px 16px 60px; }
+    .page.active { display: block; }
+
+    /* HEADINGS */
+    .page-header { margin-bottom: 28px; }
+    .page-title { font-size: 28px; font-weight: 800; color: var(--text); }
+    .page-subtitle { color: var(--text-muted); margin-top: 4px; font-size: 15px; }
+    .section-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+
+    /* CARDS */
+    .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; transition: box-shadow 0.2s, transform 0.2s; }
+    .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+    .card-img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: var(--cream); }
+    .card-img-wrap { position: relative; overflow: hidden; }
+    .card-emoji-placeholder { width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; font-size: 56px; background: var(--orange-light); }
+    .card-body { padding: 14px 16px 16px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .card-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .tag { background: var(--cream); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; font-size: 12px; color: var(--text-muted); }
+
+    /* RECIPE GRID */
+    .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: background 0.15s, transform 0.1s; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--orange); color: var(--white); }
+    .btn-primary:hover { background: var(--orange-dark); }
+    .btn-secondary { background: var(--cream); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-ghost { background: none; color: var(--text-muted); }
+    .btn-ghost:hover { color: var(--text); background: var(--cream); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+    /* STARS */
+    .stars { display: inline-flex; gap: 2px; }
+    .star { font-size: 16px; }
+    .star-sm { font-size: 13px; }
+    .rating-count { font-size: 12px; color: var(--text-light); margin-left: 4px; }
+
+    /* PLAN PAGE */
+    .plan-day-row { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 22px; display: flex; align-items: center; gap: 18px; margin-bottom: 12px; transition: box-shadow 0.2s; }
+    .plan-day-row:hover { box-shadow: var(--shadow-hover); }
+    .plan-day-row.today-row { border-left: 4px solid var(--orange); background: linear-gradient(to right, var(--orange-light) 0%, var(--white) 40%); }
+    .plan-day-label { min-width: 110px; }
+    .plan-day-name { font-weight: 800; font-size: 16px; }
+    .plan-day-date { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .plan-day-today-badge { display: inline-block; background: var(--orange); color: var(--white); border-radius: 10px; padding: 1px 7px; font-size: 10px; font-weight: 700; margin-left: 6px; vertical-align: middle; letter-spacing: 0.3px; }
+    .plan-dish-thumb { width: 66px; height: 66px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; background: var(--cream); }
+    .plan-dish-emoji { width: 66px; height: 66px; border-radius: var(--radius-sm); background: var(--orange-light); display: flex; align-items: center; justify-content: center; font-size: 30px; flex-shrink: 0; }
+    .plan-dish-info { flex: 1; min-width: 0; }
+    .plan-dish-name { font-weight: 700; font-size: 16px; cursor: pointer; color: var(--text); text-decoration: underline; text-decoration-color: transparent; transition: text-decoration-color 0.15s, color 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plan-dish-name:hover { color: var(--orange); text-decoration-color: var(--orange); }
+    .plan-dish-tags { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+    .plan-empty { color: var(--text-light); font-size: 14px; font-style: italic; }
+    .plan-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+    .plan-add-btn { background: var(--orange-light); border: 1px dashed var(--orange); color: var(--orange); border-radius: var(--radius-sm); padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+    .plan-add-btn:hover { background: var(--orange); color: var(--white); }
+    .plan-clear-btn { background: none; border: none; color: var(--text-light); cursor: pointer; font-size: 20px; padding: 5px; border-radius: 50%; transition: color 0.15s, background 0.15s; line-height: 1; }
+    .plan-clear-btn:hover { color: #e74c3c; background: #ffeeed; }
+
+    /* HOME STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 32px; }
+    .stat-card { background: var(--white); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); text-align: center; }
+    .stat-value { font-size: 28px; font-weight: 800; color: var(--orange); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+    /* HOME WEEK MINI */
+    .home-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 32px; }
+    .home-day-card { background: var(--white); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 10px 8px; text-align: center; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s; }
+    .home-day-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+    .home-day-card.today-card { border: 2px solid var(--orange); background: var(--orange-light); }
+    .home-day-name { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .home-day-thumb { width: 100%; aspect-ratio: 1; border-radius: 8px; object-fit: cover; margin: 6px 0 4px; background: var(--cream); }
+    .home-day-emoji { width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--orange-light); display: flex; align-items: center; justify-content: center; font-size: 22px; margin: 6px 0 4px; }
+    .home-day-empty { width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--cream); display: flex; align-items: center; justify-content: center; margin: 6px 0 4px; }
+    .home-day-title { font-size: 11px; font-weight: 500; color: var(--text); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .home-day-empty-text { font-size: 11px; color: var(--text-light); font-style: italic; }
+
+    /* ACTIVITY */
+    .activity-item { display: flex; gap: 14px; padding: 14px 18px; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 10px; align-items: flex-start; transition: box-shadow 0.15s; }
+    .activity-item:hover { box-shadow: var(--shadow-hover); }
+    .activity-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--orange-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; border: 2px solid var(--border); }
+    .activity-text { flex: 1; font-size: 14px; line-height: 1.5; }
+    .activity-actor { font-weight: 700; }
+    .activity-time { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+    .activity-day-header { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 20px 0 8px; }
+    .activity-day-header:first-child { margin-top: 0; }
+    .activity-wrap { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+
+    /* RATE PAGE */
+    .rate-stars-row { display: flex; gap: 8px; margin: 16px 0; }
+    .rate-star { font-size: 36px; cursor: pointer; color: var(--border); transition: color 0.1s, transform 0.1s; }
+    .rate-star:hover, .rate-star.active { color: var(--star); transform: scale(1.15); }
+    .rate-form { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; max-width: 500px; }
+    .signed-in-banner { background: var(--orange-light); border: 1px solid var(--orange); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--orange); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+
+    /* FORM */
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; display: block; }
+    .form-input { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 14px; color: var(--text); background: var(--white); outline: none; transition: border-color 0.15s; font-family: inherit; }
+    .form-input:focus { border-color: var(--orange); }
+    .form-textarea { resize: vertical; min-height: 90px; }
+    .form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a6f64' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+
+    /* RECIPE DETAIL PAGE */
+    .detail-photo { width: 100%; max-height: 400px; object-fit: cover; border-radius: var(--radius); margin-bottom: 20px; }
+    .detail-emoji-big { font-size: 80px; text-align: center; padding: 30px; background: var(--orange-light); border-radius: var(--radius); margin-bottom: 20px; }
+    .detail-meta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+    .detail-section { margin: 20px 0; }
+    .detail-section-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+    .ingredient-list { list-style: none; }
+    .ingredient-list li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; display: flex; gap: 8px; }
+    .ingredient-list li:before { content: '•'; color: var(--orange); font-weight: bold; }
+    .steps-list { list-style: none; counter-reset: steps; }
+    .steps-list li { padding: 8px 0 8px 36px; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.5; position: relative; counter-increment: steps; }
+    .steps-list li:before { content: counter(steps); position: absolute; left: 0; top: 8px; width: 24px; height: 24px; background: var(--orange); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+    .source-link { color: var(--orange); text-decoration: none; font-size: 13px; word-break: break-all; }
+    .source-link:hover { text-decoration: underline; }
+
+    /* OVERLAYS / MODALS */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .overlay.hidden { display: none; }
+    .modal-card { background: var(--white); border-radius: var(--radius); box-shadow: 0 8px 40px rgba(0,0,0,0.2); width: 100%; max-width: 380px; overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; }
+    .modal-card-lg { max-width: 600px; }
+    .modal-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); line-height: 1; padding: 2px 6px; border-radius: 4px; }
+    .modal-close:hover { background: var(--cream); color: var(--text); }
+    .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+    .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+    /* PROFILE OVERLAY */
+    .profile-step { display: none; }
+    .profile-step.active { display: block; }
+    .profile-members-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .member-avatar-btn { background: var(--cream); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px 10px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .member-avatar-btn:hover { border-color: var(--orange); background: var(--orange-light); }
+    .member-avatar-emoji { font-size: 32px; }
+    .member-avatar-name { font-size: 14px; font-weight: 600; margin-top: 4px; }
+    .member-avatar-pin-indicator { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+    /* PIN NUMPAD */
+    .pin-dots { display: flex; gap: 10px; justify-content: center; margin: 16px 0; }
+    .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); background: var(--white); transition: background 0.15s, border-color 0.15s; }
+    .pin-dot.filled { background: var(--orange); border-color: var(--orange); }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .numpad-btn { background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; font-size: 18px; font-weight: 600; cursor: pointer; text-align: center; transition: background 0.1s; }
+    .numpad-btn:hover { background: var(--border); }
+    .numpad-btn.delete { font-size: 14px; }
+    .numpad-btn.confirm { background: var(--orange); color: var(--white); border-color: var(--orange); }
+    .numpad-btn.confirm:hover { background: var(--orange-dark); }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+    .shake { animation: shake 0.35s ease; }
+
+    /* EMOJI PICKER */
+    .emoji-picker-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .emoji-pick-btn { font-size: 24px; padding: 6px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; background: var(--cream); transition: border-color 0.1s, background 0.1s; }
+    .emoji-pick-btn:hover { background: var(--orange-light); }
+    .emoji-pick-btn.selected { border-color: var(--orange); background: var(--orange-light); }
+
+    /* SEARCH */
+    .search-bar { width: 100%; border: 1px solid var(--border); border-radius: 24px; padding: 10px 18px; font-size: 14px; color: var(--text); background: var(--white); outline: none; transition: border-color 0.15s; box-shadow: var(--shadow); margin-bottom: 20px; font-family: inherit; }
+    .search-bar:focus { border-color: var(--orange); }
+
+    /* EXT SUGGESTION CARD */
+    .ext-badge { display: inline-block; background: #e8f5e9; color: #388e3c; border-radius: 10px; padding: 2px 7px; font-size: 11px; font-weight: 600; margin-left: 6px; }
+    .ext-source { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+    /* BACK BTN */
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); cursor: pointer; font-size: 14px; font-weight: 500; margin-bottom: 18px; padding: 6px 0; border: none; background: none; }
+    .back-btn:hover { color: var(--orange); }
+
+    /* PICKER MODAL */
+    .picker-recipe-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius-sm); cursor: pointer; transition: background 0.1s; border-bottom: 1px solid var(--border); }
+    .picker-recipe-row:hover { background: var(--cream); }
+    .picker-recipe-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--cream); }
+    .picker-recipe-emoji { width: 44px; height: 44px; border-radius: 8px; background: var(--orange-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .picker-recipe-name { font-weight: 600; font-size: 14px; }
+    .picker-recipe-tags { font-size: 12px; color: var(--text-light); }
+
+    /* SUGGESTIONS SECTIONS */
+    .suggestions-section { margin-top: 32px; }
+
+    /* IMPORT URL */
+    .import-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .import-row .form-input { flex: 1; }
+
+    /* MISC */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+    .empty-state { text-align: center; color: var(--text-light); padding: 40px 20px; font-size: 15px; }
+    .empty-state .es-emoji { font-size: 48px; margin-bottom: 10px; }
+    .badge-in-book { display: inline-block; background: #e8f5e9; color: #388e3c; border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+
+    @media (max-width: 600px) {
+      .home-week-grid { grid-template-columns: repeat(4, 1fr); }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .recipe-grid { grid-template-columns: repeat(2, 1fr); }
+      .plan-day-row { flex-wrap: wrap; }
+      .nav-links .nav-btn { padding: 7px 8px; font-size: 13px; }
+    }
+    @media (max-width: 400px) {
+      .home-week-grid { grid-template-columns: repeat(3, 1fr); }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" style="display:none;position:fixed;inset:0;background:var(--cream);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+  <div style="font-size:48px">🍽️</div>
+  <div style="font-size:18px;font-weight:700;color:var(--orange)">Family Dinner</div>
+  <div style="font-size:14px;color:var(--text-muted)">Loading…</div>
+</div>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="nav-logo" onclick="navigate('home')">
+      <span>🍽️</span> Family Dinner
+    </div>
+    <div class="nav-links">
+      <button class="nav-btn active" data-page="home" onclick="navigate('home')">🏠 Home</button>
+      <button class="nav-btn" data-page="plan" onclick="navigate('plan')">📅 Plan</button>
+      <button class="nav-btn" data-page="recipes" onclick="navigate('recipes')">📖 Recipes</button>
+      <button class="nav-btn" data-page="rate" onclick="navigate('rate')">⭐ Rate</button>
+      <button class="nav-btn" data-page="activity" onclick="navigate('activity')">🕐 Activity</button>
+      <button class="nav-btn" data-page="settings" onclick="navigate('settings')">⚙️ Settings</button>
+    </div>
+    <button class="nav-user" id="nav-user-btn" onclick="showProfileOverlay()">👤 Login</button>
+  </div>
+</nav>
+
+<!-- PAGES -->
+<div id="home-page" class="page active">
+  <div class="page-header">
+    <div class="page-title" id="home-greeting">Good evening!</div>
+    <div class="page-subtitle" id="home-date"></div>
+  </div>
+  <div class="section-title">📅 This Week's Menu</div>
+  <div class="home-week-grid" id="home-week-grid"></div>
+  <div class="section-title">📊 Quick Stats</div>
+  <div class="stats-grid" id="home-stats"></div>
+  <div class="section-title">🕐 Recent Activity</div>
+  <div class="activity-wrap" id="home-activity"></div>
+</div>
+
+<div id="plan-page" class="page">
+  <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+    <div>
+      <div class="page-title">📅 Weekly Menu</div>
+      <div class="page-subtitle" id="plan-week-range"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-shrink:0;">
+      <button class="btn btn-secondary btn-sm" onclick="changeWeek(-1)" id="plan-prev-btn">← Prev</button>
+      <button class="btn btn-secondary btn-sm" onclick="changeWeek(0)" id="plan-today-btn" style="display:none;">This week</button>
+      <button class="btn btn-secondary btn-sm" onclick="changeWeek(1)">Next →</button>
+    </div>
+  </div>
+  <div id="plan-days-list"></div>
+  <div class="suggestions-section">
+    <div class="section-title">⭐ Family Favourites</div>
+    <div class="recipe-grid" id="plan-favourites"></div>
+    <div class="section-title" style="margin-top:24px;">🆕 Not Yet Planned</div>
+    <div class="recipe-grid" id="plan-not-planned"></div>
+    <div class="section-title" style="margin-top:24px;">✨ Discover Something New</div>
+    <div class="recipe-grid" id="plan-discover"></div>
+  </div>
+</div>
+
+<div id="recipes-page" class="page">
+  <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+    <div>
+      <div class="page-title">📖 Recipes</div>
+      <div class="page-subtitle">Your family's recipe book</div>
+    </div>
+    <button class="btn btn-primary" style="flex-shrink:0;margin-top:4px;" onclick="navigate('add-recipe')">+ Add Recipe</button>
+  </div>
+  <input type="text" class="search-bar" id="recipes-search" placeholder="🔍 Search recipes..." oninput="renderRecipes()">
+  <div class="recipe-grid" id="recipes-grid"></div>
+  <div style="margin-top:36px;">
+    <div class="section-title">✨ Suggested Dishes</div>
+    <div class="page-subtitle" style="margin-bottom:16px;">Discover new recipes to add to your book</div>
+    <div class="recipe-grid" id="recipes-suggested"></div>
+  </div>
+</div>
+
+<div id="rate-page" class="page">
+  <div class="page-header">
+    <div class="page-title">⭐ Rate a Dish</div>
+    <div class="page-subtitle">Tell the family what you thought!</div>
+  </div>
+  <div style="max-width:520px;">
+    <div id="rate-signed-in-banner" class="signed-in-banner" style="display:none;margin-bottom:20px;"></div>
+    <div class="card" style="padding:28px;">
+      <div class="form-group" id="rate-name-group">
+        <label class="form-label">Your name</label>
+        <input type="text" class="form-input" id="rate-name-input" placeholder="Enter your name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Choose a dish</label>
+        <select class="form-input form-select" id="rate-recipe-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your rating</label>
+        <div style="background:var(--cream);border-radius:var(--radius-sm);padding:16px;text-align:center;margin-top:6px;">
+          <div class="rate-stars-row" id="rate-stars-row" style="justify-content:center;">
+            <span class="rate-star" data-val="1" onclick="setRating(1)">★</span>
+            <span class="rate-star" data-val="2" onclick="setRating(2)">★</span>
+            <span class="rate-star" data-val="3" onclick="setRating(3)">★</span>
+            <span class="rate-star" data-val="4" onclick="setRating(4)">★</span>
+            <span class="rate-star" data-val="5" onclick="setRating(5)">★</span>
+          </div>
+          <div id="rate-label" style="font-size:13px;color:var(--text-muted);margin-top:8px;height:18px;"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Comment (optional)</label>
+        <textarea class="form-input form-textarea" id="rate-comment" placeholder="What did you think? 😋"></textarea>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:13px;" onclick="submitRating()">Submit Rating ✓</button>
+    </div>
+    <div style="margin-top:28px;">
+      <div class="section-title">Recent Ratings</div>
+      <div class="activity-wrap" id="rate-recent-ratings"></div>
+    </div>
+  </div>
+</div>
+
+<div id="activity-page" class="page">
+  <div class="page-header">
+    <div class="page-title">🕐 Activity</div>
+    <div class="page-subtitle">Everything the family has been up to</div>
+  </div>
+  <div id="activity-list"></div>
+</div>
+
+<div id="settings-page" class="page">
+  <div class="page-header">
+    <div class="page-title">⚙️ Settings</div>
+    <div class="page-subtitle">Manage your family dinner app</div>
+  </div>
+
+  <div class="section-title">👥 Family Members</div>
+  <div id="settings-members-list" style="margin-bottom:28px;"></div>
+  <button class="btn btn-secondary" onclick="openAddMemberFromSettings()">+ Add Family Member</button>
+
+  <hr class="divider">
+
+  <div class="section-title">🗑️ Data Management</div>
+  <div style="display:flex;flex-direction:column;gap:10px;max-width:400px;">
+    <div class="card" style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-weight:600;font-size:15px;">Clear Week Plan</div>
+        <div style="font-size:13px;color:var(--text-muted);">Remove all dishes from this week</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="clearWeekPlan()">Clear</button>
+    </div>
+    <div class="card" style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-weight:600;font-size:15px;">Clear Activity Log</div>
+        <div style="font-size:13px;color:var(--text-muted);">Remove all activity history</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="clearActivity()">Clear</button>
+    </div>
+    <div class="card" style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-weight:600;font-size:15px;">Clear All Ratings</div>
+        <div style="font-size:13px;color:var(--text-muted);">Remove all dish ratings</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="clearAllRatings()">Clear</button>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="section-title">ℹ️ About</div>
+  <div class="card" style="padding:20px;max-width:400px;">
+    <div style="font-size:32px;margin-bottom:8px;">🍽️</div>
+    <div style="font-weight:700;font-size:17px;margin-bottom:4px;">Family Dinner</div>
+    <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Plan your weekly meals, discover new recipes, and let everyone rate the dishes. All data is stored locally on this device.</div>
+  </div>
+</div>
+
+<div id="recipe-detail-page" class="page">
+  <button class="back-btn" id="recipe-detail-back" onclick="goBackFromDetail()">← Back</button>
+  <div id="recipe-detail-content"></div>
+</div>
+
+<div id="add-recipe-page" class="page">
+  <button class="back-btn" onclick="navigate('recipes')">← Back to Recipes</button>
+  <div class="page-header">
+    <div class="page-title" id="add-recipe-title">Add New Recipe</div>
+  </div>
+  <div class="import-row">
+    <input type="text" class="form-input" id="import-url-input" placeholder="Paste recipe URL to import...">
+    <button class="btn btn-secondary" onclick="importFromUrl()">Import</button>
+  </div>
+  <div id="import-status" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
+  <form id="add-recipe-form" onsubmit="submitRecipe(event)">
+    <input type="hidden" id="edit-recipe-id">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div class="form-group">
+        <label class="form-label">Recipe Name *</label>
+        <input type="text" class="form-input" id="recipe-name-input" required placeholder="e.g. Spaghetti Bolognese">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emoji</label>
+        <input type="text" class="form-input" id="recipe-emoji-input" placeholder="🍝" maxlength="4">
+        <div class="emoji-picker-grid" id="recipe-emoji-grid"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input type="text" class="form-input" id="recipe-desc-input" placeholder="Short description">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tags (comma-separated)</label>
+      <input type="text" class="form-input" id="recipe-tags-input" placeholder="Italian, pasta, family">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Photo URL</label>
+      <input type="text" class="form-input" id="recipe-photo-input" placeholder="https://...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ingredients (one per line)</label>
+      <textarea class="form-input form-textarea" id="recipe-ingredients-input" placeholder="500g minced beef&#10;1 onion..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Steps (one per line)</label>
+      <textarea class="form-input form-textarea" id="recipe-steps-input" placeholder="Heat oil in pan&#10;Add onion..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Source URL</label>
+      <input type="text" class="form-input" id="recipe-source-input" placeholder="https://bbcgoodfood.com/...">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button type="submit" class="btn btn-primary">Save Recipe</button>
+      <button type="button" class="btn btn-secondary" onclick="navigate('recipes')">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<!-- PROFILE OVERLAY -->
+<div class="overlay hidden" id="profile-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" id="profile-overlay-title">👋 Who's cooking tonight?</div>
+    </div>
+    <div class="modal-body">
+      <!-- Step: Pick member -->
+      <div class="profile-step active" id="profile-step-pick">
+        <div class="profile-members-grid" id="profile-members-grid"></div>
+        <hr class="divider" style="margin:12px 0;">
+        <button class="btn btn-secondary" style="width:100%;margin-bottom:8px;" onclick="showProfileStep('profile-step-new')">+ Add family member</button>
+        <button class="btn btn-ghost" style="width:100%;" onclick="showProfileStep('profile-step-guest')">Continue as guest</button>
+      </div>
+      <!-- Step: PIN -->
+      <div class="profile-step" id="profile-step-pin">
+        <p style="text-align:center;color:var(--text-muted);font-size:14px;" id="pin-prompt-text">Enter your PIN</p>
+        <div class="pin-dots" id="pin-dots-display">
+          <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+          <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+        </div>
+        <div class="numpad" id="pin-numpad"></div>
+        <button class="btn btn-ghost" style="margin-top:12px;width:100%;" onclick="showProfileStep('profile-step-pick')">← Back</button>
+      </div>
+      <!-- Step: Guest -->
+      <div class="profile-step" id="profile-step-guest">
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px;">What should we call you?</p>
+        <input type="text" class="form-input" id="guest-name-input" placeholder="Your name" style="margin-bottom:12px;">
+        <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="continueAsGuest()">Continue →</button>
+        <button class="btn btn-ghost" style="width:100%;margin-bottom:8px;" onclick="skipGuest()">Skip — stay anonymous</button>
+        <button class="btn btn-ghost" style="width:100%;" onclick="showProfileStep('profile-step-pick')">← Back</button>
+      </div>
+      <!-- Step: New member -->
+      <div class="profile-step" id="profile-step-new">
+        <div class="form-group">
+          <label class="form-label">Name *</label>
+          <input type="text" class="form-input" id="new-member-name" placeholder="e.g. Papa">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emoji</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="new-member-emoji-preview" style="font-size:28px;">😊</span>
+            <div class="emoji-picker-grid" id="new-member-emoji-grid" style="flex:1;"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="createMember()">Create & Continue</button>
+        <button class="btn btn-ghost" style="width:100%;" onclick="showProfileStep('profile-step-pick')">← Back</button>
+      </div>
+      <!-- Step: Set PIN -->
+      <div class="profile-step" id="profile-step-setpin">
+        <p style="text-align:center;color:var(--text-muted);font-size:14px;" id="setpin-prompt">Enter a 4-digit PIN (or skip)</p>
+        <div class="pin-dots" id="setpin-dots-display">
+          <div class="pin-dot" id="spd0"></div><div class="pin-dot" id="spd1"></div>
+          <div class="pin-dot" id="spd2"></div><div class="pin-dot" id="spd3"></div>
+        </div>
+        <div class="numpad" id="setpin-numpad"></div>
+        <button class="btn btn-ghost" style="margin-top:12px;width:100%;" onclick="skipPin()">Skip — no PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PICKER MODAL -->
+<div class="overlay hidden" id="picker-overlay">
+  <div class="modal-card modal-card-lg" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title" id="picker-title">Choose a dish</div>
+      <button class="modal-close" onclick="closePicker()">✕</button>
+    </div>
+    <div style="padding:12px 20px 0;">
+      <input type="text" class="search-bar" id="picker-search" placeholder="🔍 Search..." style="margin-bottom:0;" oninput="renderPickerList()">
+    </div>
+    <div class="modal-body" id="picker-body" style="padding-top:12px;"></div>
+  </div>
+</div>
+
+<!-- EXT DETAIL MODAL -->
+<div class="overlay hidden" id="ext-detail-overlay">
+  <div class="modal-card modal-card-lg">
+    <div class="modal-header">
+      <div class="modal-title" id="ext-detail-title">Recipe</div>
+      <button class="modal-close" onclick="closeExtDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="ext-detail-body"></div>
+    <div class="modal-footer" id="ext-detail-footer"></div>
+  </div>
+</div>
+
+<!-- DAY PICKER MODAL -->
+<div class="overlay hidden" id="day-picker-overlay">
+  <div class="modal-card" style="max-width:340px;">
+    <div class="modal-header">
+      <div class="modal-title" id="day-picker-title">Plan for which day?</div>
+      <button class="modal-close" onclick="closeDayPicker()">✕</button>
+    </div>
+    <div class="modal-body" id="day-picker-body" style="padding:12px 16px 20px;"></div>
+  </div>
+</div>
+
+<!-- RATING SUCCESS OVERLAY -->
+<div class="overlay hidden" id="rating-success-overlay" onclick="closeRatingSuccess()">
+  <div class="modal-card" style="max-width:320px;text-align:center;padding:0;">
+    <div style="padding:32px 28px 28px;">
+      <div id="rating-success-stars" style="font-size:40px;margin-bottom:12px;"></div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:8px;" id="rating-success-title"></div>
+      <div style="font-size:15px;color:var(--text-muted);margin-bottom:24px;" id="rating-success-sub"></div>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeRatingSuccess()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:10px 18px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;z-index:999;opacity:0;transition:opacity 0.25s;pointer-events:none;"></div>
+
+<script>
+// ─── SUPABASE ───
+const SUPABASE_URL = 'https://cszuaespeniuzgdmstxf.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzenVhZXNwZW5pdXpnZG1zdHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNjE0MDgsImV4cCI6MjA5ODczNzQwOH0.EeLL6bAGToUsbk5GEiy_HV_BRaUGP_uKqohIPlvL3lM';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ─── IN-MEMORY CACHE ───
+let _db = { recipes: [], members: [], weekPlan: {}, ratings: [], activity: [] };
+
+// ─── SYNC GETTERS ───
+const getRecipes  = () => _db.recipes;
+const getMembers  = () => _db.members;
+const getWeekPlan = () => _db.weekPlan;
+const getRatings  = () => _db.ratings;
+const getActivity = () => _db.activity;
+
+// ─── LOCAL USER (stays per-device in localStorage) ───
+const getSavedUser = () => { try { const v = localStorage.getItem('fd_current_user'); return v ? JSON.parse(v) : null; } catch { return null; } };
+const saveCurrentUser = u => localStorage.setItem('fd_current_user', u ? JSON.stringify(u) : 'null');
+
+// ─── ASYNC SAVERS (update cache + persist to Supabase) ───
+function saveRecipes(arr) {
+  _db.recipes = arr;
+  if (!arr.length) { sb.from('recipes').delete().not('id','is',null).then(()=>{}); return; }
+  sb.from('recipes').upsert(arr.map(r => ({ id: r.id, data: r }))).then(({error}) => { if (error) console.error('saveRecipes:', error); });
+}
+function saveMembers(arr) {
+  _db.members = arr;
+  if (!arr.length) { sb.from('members').delete().not('id','is',null).then(()=>{}); return; }
+  sb.from('members').upsert(arr.map(m => ({ id: m.id, data: m }))).then(({error}) => { if (error) console.error('saveMembers:', error); });
+}
+function saveWeekPlan(obj) {
+  _db.weekPlan = obj;
+  const rows = Object.entries(obj).map(([date_key, recipe_id]) => ({ date_key, recipe_id }));
+  sb.from('week_plan').delete().not('date_key','is',null).then(() => {
+    if (rows.length) sb.from('week_plan').insert(rows).then(({error}) => { if (error) console.error('saveWeekPlan:', error); });
+  });
+}
+function saveRatings(arr) {
+  _db.ratings = arr;
+  if (!arr.length) { sb.from('ratings').delete().not('id','is',null).then(()=>{}); return; }
+  sb.from('ratings').upsert(arr.map(r => ({ id: r.id, data: r }))).then(({error}) => { if (error) console.error('saveRatings:', error); });
+}
+function saveActivity(arr) {
+  _db.activity = arr;
+  if (!arr.length) { sb.from('activity').delete().not('id','is',null).then(()=>{}); return; }
+  sb.from('activity').upsert(arr.slice(0,100).map(a => ({ id: a.id, data: a }))).then(({error}) => { if (error) console.error('saveActivity:', error); });
+}
+
+// ─── EXPLICIT DELETE HELPERS ───
+function _sbDeleteRecipe(id) { sb.from('recipes').delete().eq('id',id).then(()=>{}); }
+function _sbDeleteMember(id) { sb.from('members').delete().eq('id',id).then(()=>{}); }
+
+// ─── STATE ───
+let currentUser = null;
+let currentPage = 'home';
+let detailBackPage = 'recipes';
+let currentEditRecipeId = null;
+let pinTarget = null;
+let pinEntered = '';
+let setPinStage = 'enter';
+let setPinFirst = '';
+let setPinMember = null;
+let newMemberEmoji = '😊';
+let pickerDay = null;
+let pickerDateKey = null;
+let currentRating = 0;
+let currentExtDetail = null;
+let weekOffset = 0; // 0 = current week, 1 = next week, etc.
+let dayPickerCallback = null; // fn(dateKey, dayName) called when day is picked
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const EMOJIS = ['😊','👨','👩','👧','👦','👶','👴','👵','🧑','👱','🧔','👨‍🍳','👩‍🍳','🧒','🐶','🐱','🦊','🐻','🐼','🐨'];
+const RECIPE_EMOJIS = ['🍝','🍕','🍔','🌮','🥗','🍜','🍣','🍛','🥘','🍲','🥩','🐟','🍗','🥦','🍳','🥚','🧆','🫕','🥙','🧇'];
+
+// ─── EXT SUGGESTIONS ───
+const EXT_SUGGESTIONS = [
+  {
+    name:'Chicken Tikka Masala', emoji:'🍛',
+    desc:'Creamy Indian curry with tender marinated chicken',
+    tags:['Indian','curry','family'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Chicken_tikka_masala.jpg/640px-Chicken_tikka_masala.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/chicken-tikka-masala',
+    ingredients:['700g chicken breast, cubed','200ml plain yogurt','2 tbsp tikka masala paste','400ml coconut cream','400g tinned tomatoes','1 onion, diced','3 garlic cloves','1 tsp ginger','1 tsp garam masala','fresh coriander','oil, salt'],
+    steps:['Marinate chicken in yogurt + tikka paste 30 min','Fry onion, garlic, ginger 5 min','Add chicken, cook until sealed','Add tomatoes + coconut cream, simmer 20 min','Stir in garam masala, garnish with coriander','Serve with rice or naan']
+  },
+  {
+    name:'Beef Tacos', emoji:'🌮',
+    desc:'Flavourful Mexican beef tacos with fresh toppings',
+    tags:['Mexican','quick','family'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/001_Tacos_de_carnitas%2C_carne_asada_y_al_pastor.jpg/640px-001_Tacos_de_carnitas%2C_carne_asada_y_al_pastor.jpg',
+    source:'allrecipes.com',
+    url:'https://www.allrecipes.com/recipe/23382/best-ever-beef-tacos/',
+    ingredients:['500g minced beef','8 small tortillas','1 tsp cumin','1 tsp chili powder','½ tsp garlic powder','salt & pepper','1 onion, diced','2 tomatoes, chopped','iceberg lettuce','sour cream','cheddar cheese, grated'],
+    steps:['Brown beef with spices in a pan','Warm tortillas in a dry pan','Fill tortillas with beef','Top with tomatoes, lettuce, cheese, sour cream','Serve immediately']
+  },
+  {
+    name:'Salmon with Lemon Butter', emoji:'🐟',
+    desc:'Pan-seared salmon with a rich lemon butter sauce',
+    tags:['fish','quick','healthy'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Grilled_salmon_with_lemon_butter_sauce.jpg/640px-Grilled_salmon_with_lemon_butter_sauce.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/salmon-lemon-butter-sauce',
+    ingredients:['4 salmon fillets','50g butter','1 lemon, juice + zest','2 garlic cloves, minced','2 tbsp capers','fresh dill','salt & pepper','olive oil'],
+    steps:['Season salmon with salt and pepper','Sear skin-side down in hot oil 4 min','Flip, cook 3 min more','Remove fish, melt butter in same pan','Add garlic, lemon, capers, cook 1 min','Pour sauce over fish, garnish with dill']
+  },
+  {
+    name:'Vegetable Stir Fry', emoji:'🥦',
+    desc:'Colourful Asian vegetable stir fry with soy-ginger sauce',
+    tags:['vegetarian','Asian','quick'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Stir_fry_vegetables.jpg/640px-Stir_fry_vegetables.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/vegetable-stir-fry',
+    ingredients:['1 head broccoli','2 carrots, julienned','1 bell pepper','100g snap peas','3 garlic cloves','1 tsp ginger','3 tbsp soy sauce','1 tbsp sesame oil','1 tbsp rice vinegar','1 tsp honey','sesame seeds','vegetable oil'],
+    steps:['Mix soy, sesame oil, vinegar, honey, ginger in a bowl','Heat wok on high, add oil','Add carrots and broccoli, stir fry 3 min','Add pepper, snap peas, garlic, 2 min more','Pour sauce, toss to coat','Sprinkle sesame seeds, serve with rice']
+  },
+  {
+    name:'Homemade Pizza', emoji:'🍕',
+    desc:'Classic homemade pizza with your favourite toppings',
+    tags:['Italian','family','vegetarian'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg/640px-Eq_it-na_pizza-margherita_sep2005_sml.jpg',
+    source:'leukerecepten.nl',
+    url:'https://www.leukerecepten.nl/recepten/zelfgemaakte-pizza/',
+    ingredients:['300g pizza dough (or ready-made base)','150ml tomato passata','200g mozzarella, torn','toppings of choice (peppers, olives, ham)','olive oil','dried oregano','salt'],
+    steps:['Preheat oven to 250°C','Roll out dough thinly','Spread passata leaving a border','Add mozzarella and toppings','Drizzle oil, sprinkle oregano','Bake 10-12 min until golden and bubbling']
+  },
+  {
+    name:'Dutch Stamppot', emoji:'🥔',
+    desc:'Traditional Dutch mashed potato and kale with smoked sausage',
+    tags:['Dutch','comfort','family'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Boerenkoolstamppot.jpg/640px-Boerenkoolstamppot.jpg',
+    source:'leukerecepten.nl',
+    url:'https://www.leukerecepten.nl/recepten/stamppot-boerenkool/',
+    ingredients:['1kg floury potatoes, peeled and cubed','500g curly kale, stripped','1 rookworst (smoked sausage)','50ml warm milk','50g butter','salt & pepper','gravy to serve'],
+    steps:['Boil potatoes 15 min until tender','Add kale on top, cook 5 min more','Heat sausage separately','Drain potatoes and kale, mash together','Add milk and butter, season well','Serve with sliced sausage and gravy']
+  },
+  {
+    name:'Shakshuka', emoji:'🍳',
+    desc:'Eggs poached in spiced tomato and pepper sauce',
+    tags:['vegetarian','Mediterranean','quick'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Shakshouka_2.jpg/640px-Shakshouka_2.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/shakshuka',
+    ingredients:['6 eggs','400g tinned tomatoes','2 bell peppers, diced','1 onion, diced','3 garlic cloves','1 tsp cumin','1 tsp smoked paprika','½ tsp chili flakes','2 tbsp olive oil','salt & pepper','fresh parsley','crusty bread to serve'],
+    steps:['Heat oil, fry onion and peppers 8 min','Add garlic and spices, cook 1 min','Pour in tomatoes, simmer 10 min','Make 6 wells, crack in eggs','Cover, cook 5-8 min until whites set','Garnish with parsley, serve with bread']
+  },
+  {
+    name:'Teriyaki Chicken Bowl', emoji:'🍱',
+    desc:'Japanese-inspired teriyaki chicken with steamed rice',
+    tags:['Japanese','quick','healthy'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Chicken_teriyaki_bento.jpg/640px-Chicken_teriyaki_bento.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/teriyaki-chicken',
+    ingredients:['4 chicken thighs, boneless','3 tbsp soy sauce','2 tbsp mirin','1 tbsp sake (or dry sherry)','1 tbsp sugar','1 tsp sesame oil','sesame seeds','spring onions, sliced','steamed rice to serve'],
+    steps:['Mix soy, mirin, sake, sugar for teriyaki sauce','Score chicken thighs, marinate 15 min','Pan fry skin-side down 6 min until crispy','Flip, cook 4 min more','Pour sauce in pan, coat chicken, reduce 2 min','Slice, serve over rice with sesame and spring onions']
+  },
+  {
+    name:'Beef Stew (Hachee)', emoji:'🥩',
+    desc:'Classic Dutch slow-cooked beef and onion stew',
+    tags:['Dutch','comfort','slow-cook'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Irish_stew.jpg/640px-Irish_stew.jpg',
+    source:'leukerecepten.nl',
+    url:'https://www.leukerecepten.nl/recepten/hachee/',
+    ingredients:['800g stewing beef, cubed','4 large onions, sliced','2 bay leaves','4 cloves','2 tbsp apple cider vinegar','500ml beef stock','2 tbsp butter','1 tbsp cornflour','salt & pepper'],
+    steps:['Brown beef in butter in batches, set aside','Fry onions 15 min until caramelised','Return beef, add stock, vinegar, bay, cloves','Bring to boil, then simmer covered 2 hours','Mix cornflour with water, stir in to thicken','Season and serve with mashed potato']
+  },
+  {
+    name:'Creamy Tomato Pasta', emoji:'🍅',
+    desc:'Simple and delicious pasta in a creamy tomato sauce',
+    tags:['Italian','pasta','vegetarian','quick'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Farfalle_with_tomato_sauce.jpg/640px-Farfalle_with_tomato_sauce.jpg',
+    source:'bbcgoodfood.com',
+    url:'https://www.bbcgoodfood.com/recipes/creamy-tomato-pasta',
+    ingredients:['400g pasta (penne or farfalle)','400g tinned tomatoes','150ml double cream','1 onion, diced','3 garlic cloves','1 tsp dried basil','1 tsp sugar','2 tbsp olive oil','salt & pepper','parmesan to serve'],
+    steps:['Cook pasta according to packet','Fry onion in oil 5 min','Add garlic and basil, cook 1 min','Add tomatoes and sugar, simmer 10 min','Stir in cream, season','Drain pasta, toss with sauce, serve with parmesan']
+  },
+  {
+    name:'Greek Salad with Chicken', emoji:'🥗',
+    desc:'Fresh Mediterranean salad with grilled chicken and feta',
+    tags:['Mediterranean','healthy','quick'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Greek_salad_with_feta.jpg/640px-Greek_salad_with_feta.jpg',
+    source:'allrecipes.com',
+    url:'https://www.allrecipes.com/recipe/14408/greek-salad/',
+    ingredients:['2 chicken breasts','1 cucumber','250g cherry tomatoes','1 red onion','100g kalamata olives','200g feta cheese','2 tbsp olive oil','1 tbsp red wine vinegar','1 tsp dried oregano','salt & pepper'],
+    steps:['Season and grill chicken 6 min per side','Let rest 5 min, slice','Chop cucumber, halve tomatoes, slice onion','Toss vegetables with oil, vinegar, oregano','Top with sliced chicken and crumbled feta','Serve immediately']
+  },
+  {
+    name:'Pea & Ham Soup', emoji:'🍲',
+    desc:'Hearty Dutch split pea soup with ham and smoked sausage',
+    tags:['Dutch','soup','comfort'],
+    photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Split_pea_soup.jpg/640px-Split_pea_soup.jpg',
+    source:'leukerecepten.nl',
+    url:'https://www.leukerecepten.nl/recepten/erwtensoep/',
+    ingredients:['500g dried split peas','1 ham hock (or 200g diced ham)','1 rookworst (smoked sausage), sliced','2 carrots, diced','2 stalks celery, sliced','1 large onion, diced','2 bay leaves','2L water or stock','salt & pepper','fresh parsley'],
+    steps:['Rinse peas, soak overnight (or quick-rinse)','Boil peas, ham hock, bay leaves in water 1 hour','Add carrots, celery, onion','Simmer 30 min more until peas dissolve','Add sliced sausage, cook 10 min','Season, garnish with parsley, serve with rye bread']
+  }
+];
+
+// ─── UTILITIES ───
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return min + ' min ago';
+  const hrs = Math.floor(min / 60);
+  if (hrs < 24) return hrs + ' hour' + (hrs>1?'s':'') + ' ago';
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return 'yesterday';
+  if (days < 7) return days + ' days ago';
+  return new Date(ts).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+function starsHtml(avg, count, cls='star') {
+  let html = '<span class="stars">';
+  for (let i = 1; i <= 5; i++) {
+    if (avg >= i) html += `<span class="${cls}" style="color:var(--star)">★</span>`;
+    else if (avg >= i - 0.5) html += `<span class="${cls}" style="color:var(--star)">½</span>`;
+    else html += `<span class="${cls}" style="color:var(--border)">★</span>`;
+  }
+  html += '</span>';
+  if (count !== undefined) html += `<span class="rating-count">(${count})</span>`;
+  return html;
+}
+
+function avgRating(recipeId) {
+  const ratings = getRatings().filter(r => r.recipeId === recipeId);
+  if (!ratings.length) return { avg: 0, count: 0 };
+  const avg = ratings.reduce((s,r) => s + r.rating, 0) / ratings.length;
+  return { avg, count: ratings.length };
+}
+
+function thumbHtml(recipe, cls='card-img') {
+  if (recipe && recipe.photo) {
+    return `<img class="${cls}" src="${recipe.photo}" alt="${recipe.name||''}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <div style="display:none;width:100%;aspect-ratio:4/3;align-items:center;justify-content:center;font-size:56px;background:var(--orange-light);">${recipe.emoji||'🍽️'}</div>`;
+  }
+  return `<div style="width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:56px;background:var(--orange-light);">${(recipe&&recipe.emoji)||'🍽️'}</div>`;
+}
+
+function thumbHtmlSmall(recipe, w=52, h=52) {
+  const style = `width:${w}px;height:${h}px;border-radius:8px;`;
+  if (recipe && recipe.photo) {
+    return `<img style="${style}object-fit:cover;flex-shrink:0;background:var(--cream);" src="${recipe.photo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <div style="display:none;${style}background:var(--orange-light);align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">${recipe.emoji||'🍽️'}</div>`;
+  }
+  return `<div style="${style}background:var(--orange-light);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">${(recipe&&recipe.emoji)||'🍽️'}</div>`;
+}
+
+function getWeekDates(offset) {
+  if (offset === undefined) offset = weekOffset;
+  const today = new Date();
+  const dow = today.getDay();
+  // Start of current week (Monday)
+  let start = new Date(today);
+  if (dow === 0) start.setDate(today.getDate() - 6);
+  else start.setDate(today.getDate() - (dow - 1));
+  // Apply offset in weeks
+  start.setDate(start.getDate() + offset * 7);
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    dates.push(d);
+  }
+  return dates;
+}
+
+function dateKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+function logActivity(type, payload) {
+  const log = getActivity();
+  log.unshift({ id: uid(), type, payload, actorId: currentUser?.id||null, actorName: currentUser?.name||'Guest', actorEmoji: currentUser?.emoji||'👤', ts: Date.now() });
+  if (log.length > 50) log.splice(50);
+  saveActivity(log);
+}
+
+function showToast(msg, duration=2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, duration);
+}
+
+// ─── SEED DATA ───
+function seedIfNeeded() {
+  if (!getRecipes().length) {
+    saveRecipes([
+      { id: uid(), name:'Spaghetti Bolognese', emoji:'🍝', desc:'Rich meaty Italian pasta', tags:['Italian','pasta','family'], photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Spaghetti_bolognese_%28hozinja%29.jpg/640px-Spaghetti_bolognese_%28hozinja%29.jpg', ingredients:['500g minced beef','400g spaghetti','1 onion, diced','2 garlic cloves','400g tinned tomatoes','2 tbsp tomato paste','1 tsp dried oregano','salt & pepper','olive oil','parmesan to serve'], steps:['Heat oil, fry onion 5 min','Add garlic and beef, brown well','Stir in paste, tomatoes, oregano','Simmer 20 min','Cook pasta, drain, serve with sauce and parmesan'], sourceUrl:'' },
+      { id: uid(), name:'Chicken Stir-Fry', emoji:'🥢', desc:'Quick Asian-inspired veggie stir fry', tags:['Asian','quick','healthy'], photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Stir_fry_vegetables.jpg/640px-Stir_fry_vegetables.jpg', ingredients:['400g chicken breast, sliced','2 tbsp soy sauce','1 tbsp sesame oil','1 bell pepper','1 broccoli head','2 carrots, julienned','3 garlic cloves','1 tsp ginger','2 tbsp vegetable oil','rice to serve'], steps:['Mix soy, sesame oil, garlic, ginger','Fry chicken in hot wok until golden','Add vegetables, stir fry 4 min','Pour sauce, toss 1 min','Serve over rice'], sourceUrl:'' },
+      { id: uid(), name:'Margherita Pizza', emoji:'🍕', desc:'Classic Italian pizza with fresh basil', tags:['Italian','pizza','vegetarian'], photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg/640px-Eq_it-na_pizza-margherita_sep2005_sml.jpg', ingredients:['300g pizza dough','150ml tomato sauce','200g mozzarella','fresh basil leaves','olive oil','salt'], steps:['Preheat oven 250°C','Roll dough on floured surface','Spread sauce, add torn mozzarella','Bake 10-12 min until crust golden','Top with fresh basil and drizzle of oil'], sourceUrl:'' },
+      { id: uid(), name:'Salmon with Roasted Veg', emoji:'🐟', desc:'Healthy baked salmon with seasonal vegetables', tags:['healthy','fish','quick'], photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Grilled_salmon_with_lemon_butter_sauce.jpg/640px-Grilled_salmon_with_lemon_butter_sauce.jpg', ingredients:['4 salmon fillets','2 courgettes, chopped','1 red pepper','1 lemon','2 tbsp olive oil','salt, pepper, dried thyme'], steps:['Preheat oven 200°C','Toss veg with oil, season, roast 15 min','Season salmon, place on veg','Squeeze lemon, roast 12-15 min more','Serve immediately'], sourceUrl:'' }
+    ]);
+  }
+  if (!getMembers().length) {
+    saveMembers([
+      {id:'m1',name:'Papa',emoji:'👨',pin:'',color:'#e8622a'},
+      {id:'m2',name:'Mama',emoji:'👩',pin:'',color:'#9b59b6'},
+      {id:'m3',name:'Emma',emoji:'👧',pin:'',color:'#3498db'},
+      {id:'m4',name:'Liam',emoji:'👦',pin:'',color:'#2ecc71'}
+    ]);
+  }
+}
+
+function migrateEmptySuggestedRecipes() {
+  const recipes = getRecipes();
+  let changed = false;
+  recipes.forEach(r => {
+    if (r.ingredients && r.ingredients.length > 0) return;
+    const match = EXT_SUGGESTIONS.find(s => s.name.toLowerCase() === r.name.toLowerCase());
+    if (!match) return;
+    if (match.ingredients && match.ingredients.length > 0) {
+      r.ingredients = match.ingredients;
+      r.steps = match.steps || r.steps;
+      if (!r.photo && match.photo) r.photo = match.photo;
+      if (!r.desc && match.desc) r.desc = match.desc;
+      r.sourceUrl = r.sourceUrl || match.url;
+      changed = true;
+    }
+  });
+  if (changed) saveRecipes(recipes);
+}
+
+// ─── NAVIGATION ───
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const pageEl = document.getElementById(page + '-page');
+  if (pageEl) pageEl.classList.add('active');
+  const navBtn = document.querySelector(`.nav-btn[data-page="${page}"]`);
+  if (navBtn) navBtn.classList.add('active');
+  currentPage = page;
+  window.scrollTo(0,0);
+  if (page === 'home') renderHome();
+  else if (page === 'plan') renderPlan();
+  else if (page === 'recipes') renderRecipes();
+  else if (page === 'rate') renderRate();
+  else if (page === 'activity') renderActivity();
+  else if (page === 'add-recipe') renderAddRecipe();
+  else if (page === 'settings') renderSettings();
+}
+
+// ─── HOME PAGE ───
+function renderHome() {
+  const now = new Date();
+  const h = now.getHours();
+  const greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const name = currentUser ? `, ${currentUser.name}` : '';
+  document.getElementById('home-greeting').textContent = greeting + name + '!';
+  document.getElementById('home-date').textContent = now.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+  // Week grid
+  const dates = getWeekDates();
+  const plan = getWeekPlan();
+  const recipes = getRecipes();
+  const todayKey = dateKey(new Date());
+  let weekHtml = '';
+  dates.forEach((d, i) => {
+    const dk = dateKey(d);
+    const isToday = dk === todayKey;
+    const rid = plan[dk];
+    const recipe = rid ? recipes.find(r => r.id === rid) : null;
+    let thumbContent = '';
+    if (recipe && recipe.photo) {
+      thumbContent = `<img class="home-day-thumb" src="${recipe.photo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                      <div class="home-day-emoji" style="display:none;">${recipe.emoji||'🍽️'}</div>`;
+    } else if (recipe) {
+      thumbContent = `<div class="home-day-emoji">${recipe.emoji||'🍽️'}</div>`;
+    } else {
+      thumbContent = `<div class="home-day-empty"><span style="font-size:20px;color:var(--text-light)">+</span></div>`;
+    }
+    weekHtml += `<div class="home-day-card${isToday ? ' today-card' : ''}" onclick="navigate('plan')">
+      <div class="home-day-name">${DAYS[i].slice(0,3).toUpperCase()}${isToday ? '<br><span style="font-size:9px;color:var(--orange);font-weight:800;">TODAY</span>' : ''}</div>
+      ${thumbContent}
+      ${recipe ? `<div class="home-day-title">${recipe.name}</div>` : `<div class="home-day-empty-text">Not planned</div>`}
+    </div>`;
+  });
+  document.getElementById('home-week-grid').innerHTML = weekHtml;
+
+  // Stats
+  const allRatings = getRatings();
+  const weekStart = dates[0]; const weekEnd = dates[6];
+  const weekRatings = allRatings.filter(r => {
+    const d = new Date(r.ts); return d >= weekStart && d <= new Date(weekEnd.getTime()+86400000);
+  });
+  // Most popular
+  const ratingMap = {};
+  allRatings.forEach(r => { if (!ratingMap[r.recipeId]) ratingMap[r.recipeId] = []; ratingMap[r.recipeId].push(r.rating); });
+  let bestId = null, bestAvg = 0;
+  Object.entries(ratingMap).forEach(([id, arr]) => {
+    const a = arr.reduce((s,v)=>s+v,0)/arr.length;
+    if (a > bestAvg) { bestAvg = a; bestId = id; }
+  });
+  const bestRecipe = bestId ? recipes.find(r => r.id === bestId) : null;
+  document.getElementById('home-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${recipes.length}</div><div class="stat-label">Recipes</div></div>
+    <div class="stat-card"><div class="stat-value">${weekRatings.length}</div><div class="stat-label">Ratings this week</div></div>
+    <div class="stat-card"><div class="stat-value">${bestRecipe ? (bestRecipe.emoji||'🍽️') : '—'}</div><div class="stat-label">${bestRecipe ? bestRecipe.name : 'No ratings yet'}</div></div>
+  `;
+
+  // Recent activity
+  const activity = getActivity().slice(0,3);
+  document.getElementById('home-activity').innerHTML = activity.length ? renderActivityItems(activity) : '<div class="empty-state"><div class="es-emoji">📋</div>No activity yet</div>';
+}
+
+// ─── PLAN PAGE ───
+function renderPlan() {
+  const dates = getWeekDates();
+  const plan = getWeekPlan();
+  const recipes = getRecipes();
+  // Week range
+  const weekLabel = weekOffset === 0 ? 'This week' : weekOffset === 1 ? 'Next week' : weekOffset === -1 ? 'Last week' : `${weekOffset > 0 ? '+' : ''}${weekOffset} weeks`;
+  document.getElementById('plan-week-range').textContent = `${weekLabel} · ${formatDate(dates[0])} – ${formatDate(dates[6])}`;
+  const todayBtn = document.getElementById('plan-today-btn');
+  if (todayBtn) todayBtn.style.display = weekOffset !== 0 ? 'inline-flex' : 'none';
+  const prevBtn = document.getElementById('plan-prev-btn');
+  if (prevBtn) prevBtn.style.display = weekOffset > -2 ? 'inline-flex' : 'none';
+  // Days
+  const todayKey = dateKey(new Date());
+  let html = '';
+  dates.forEach((d, i) => {
+    const dk = dateKey(d);
+    const isToday = dk === todayKey;
+    const rid = plan[dk];
+    const recipe = rid ? recipes.find(r => r.id === rid) : null;
+    html += `<div class="plan-day-row${isToday ? ' today-row' : ''}">
+      <div class="plan-day-label">
+        <div class="plan-day-name">${DAYS[i]}${isToday ? '<span class="plan-day-today-badge">TODAY</span>' : ''}</div>
+        <div class="plan-day-date">${formatDate(d)}</div>
+      </div>`;
+    if (recipe) {
+      html += `<div style="display:flex;align-items:center;gap:14px;flex:1;min-width:0;cursor:pointer;" onclick="openRecipeDetailById('${recipe.id}')">`;
+      if (recipe.photo) {
+        html += `<img class="plan-dish-thumb" src="${recipe.photo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                 <div class="plan-dish-emoji" style="display:none;">${recipe.emoji||'🍽️'}</div>`;
+      } else {
+        html += `<div class="plan-dish-emoji">${recipe.emoji||'🍽️'}</div>`;
+      }
+      const { avg, count } = avgRating(recipe.id);
+      html += `<div class="plan-dish-info">
+                 <div class="plan-dish-name" onclick="event.stopPropagation();openRecipeDetailById('${recipe.id}')">${recipe.name}</div>
+                 <div class="plan-dish-tags">${(recipe.tags||[]).join(' · ')}${count > 0 ? ' · ' + starsHtml(avg, count, 'star-sm') : ''}</div>
+               </div></div>
+      <div class="plan-actions">
+        <button class="plan-clear-btn" onclick="clearPlanDay('${dk}')" title="Remove dish">✕</button>
+        <button class="plan-add-btn" onclick="openPicker('${dk}','${DAYS[i]}')">Change</button>
+      </div>`;
+    } else {
+      html += `<div style="flex:1;"><span class="plan-empty">Nothing planned yet</span></div>
+      <div class="plan-actions"><button class="plan-add-btn" onclick="openPicker('${dk}','${DAYS[i]}')">+ Add dish</button></div>`;
+    }
+    html += `</div>`;
+  });
+  document.getElementById('plan-days-list').innerHTML = html;
+
+  // Suggestions
+  const allRatings = getRatings();
+  const ratingMap = {};
+  allRatings.forEach(r => { if (!ratingMap[r.recipeId]) ratingMap[r.recipeId] = []; ratingMap[r.recipeId].push(r.rating); });
+  const sortedByRating = [...recipes].sort((a,b) => {
+    const ra = ratingMap[a.id] ? ratingMap[a.id].reduce((s,v)=>s+v,0)/ratingMap[a.id].length : 0;
+    const rb = ratingMap[b.id] ? ratingMap[b.id].reduce((s,v)=>s+v,0)/ratingMap[b.id].length : 0;
+    return rb - ra;
+  }).slice(0,3).filter(r => ratingMap[r.id]);
+
+  document.getElementById('plan-favourites').innerHTML = sortedByRating.length ?
+    sortedByRating.map(r => recipeCardHtml(r, true)).join('') :
+    '<div class="empty-state" style="grid-column:1/-1;padding:20px;"><div>No ratings yet — rate some dishes!</div></div>';
+
+  const plannedIds = new Set(Object.values(plan));
+  const notPlanned = recipes.filter(r => !plannedIds.has(r.id));
+  document.getElementById('plan-not-planned').innerHTML = notPlanned.length ?
+    notPlanned.map(r => recipeCardHtml(r, true)).join('') :
+    '<div class="empty-state" style="grid-column:1/-1;padding:20px;"><div>All recipes are planned this week! 🎉</div></div>';
+
+  // Discover: 4 random EXT_SUGGESTIONS
+  const shuffled = [...EXT_SUGGESTIONS].sort(() => Math.random()-0.5).slice(0,4);
+  document.getElementById('plan-discover').innerHTML = shuffled.map(s => extSuggestionCardHtml(s, true)).join('');
+}
+
+function clearPlanDay(dk) {
+  const plan = getWeekPlan();
+  const rid = plan[dk];
+  if (rid) {
+    const recipe = getRecipes().find(r => r.id === rid);
+    delete plan[dk];
+    saveWeekPlan(plan);
+    logActivity('plan_clear', { day: dk, recipeName: recipe ? recipe.name : '' });
+    showToast('Removed from plan');
+    renderPlan();
+  }
+}
+
+function recipeCardHtml(recipe, withPlanBtn=false) {
+  const { avg, count } = avgRating(recipe.id);
+  return `<div class="card" style="cursor:pointer;">
+    <div class="card-img-wrap" onclick="openRecipeDetailById('${recipe.id}')">
+      ${thumbHtml(recipe)}
+    </div>
+    <div class="card-body">
+      <div class="card-title" onclick="openRecipeDetailById('${recipe.id}')">${recipe.emoji||''} ${recipe.name}</div>
+      <div class="card-desc">${recipe.desc||''}</div>
+      ${count > 0 ? `<div style="margin-bottom:6px;">${starsHtml(avg, count, 'star-sm')}</div>` : ''}
+      <div class="card-tags">${(recipe.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      ${withPlanBtn ? `<button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px;" onclick="openDayPicker('${recipe.id}',null)">📅 Add to plan</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function extSuggestionCardHtml(s, withPlanBtn=false) {
+  const inBook = getRecipes().some(r => r.name.toLowerCase() === s.name.toLowerCase());
+  return `<div class="card" style="cursor:pointer;">
+    <div class="card-img-wrap" onclick="openExtDetail(${JSON.stringify(s).replace(/"/g,'&quot;')})">
+      ${thumbHtml(s)}
+    </div>
+    <div class="card-body">
+      <div class="card-title" onclick="openExtDetail(${JSON.stringify(s).replace(/"/g,'&quot;')})">${s.emoji||''} ${s.name} ${inBook ? '<span class="badge-in-book">· In your book</span>' : ''}</div>
+      <div class="card-desc">${s.desc||''}</div>
+      <div class="card-tags">${(s.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      ${s.url ? `<div class="ext-source"><a href="${s.url}" target="_blank" class="source-link">${s.url}</a></div>` : ''}
+      ${withPlanBtn ? `<button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px;" onclick="openDayPicker(null,${JSON.stringify(s).replace(/"/g,'&quot;')})">📅 Add to plan</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function quickPlanRecipe(recipeId) {
+  openDayPicker(recipeId, null);
+}
+
+function changeWeek(delta) {
+  if (typeof delta === 'number' && delta !== 0) {
+    weekOffset += delta;
+  } else {
+    weekOffset = 0; // "This week" button
+  }
+  renderPlan();
+}
+
+function openDayPicker(recipeId, extSugg) {
+  // extSugg is set when the dish isn't in recipe book yet
+  const dates = getWeekDates();
+  const plan = getWeekPlan();
+  const recipes = getRecipes();
+  const recipe = recipeId ? recipes.find(r => r.id === recipeId) : null;
+  const name = recipe ? recipe.name : (extSugg ? extSugg.name : '?');
+
+  document.getElementById('day-picker-title').textContent = `Plan "${name}" for…`;
+
+  let html = '';
+  dates.forEach((d, i) => {
+    const dk = dateKey(d);
+    const planned = plan[dk];
+    const existing = planned ? recipes.find(r => r.id === planned) : null;
+    const todayKey = dateKey(new Date());
+    const isToday = dk === todayKey;
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <span style="font-weight:700;">${DAYS[i]}</span>
+        <span style="color:var(--text-light);font-size:13px;margin-left:6px;">${formatDate(d)}</span>
+        ${isToday ? '<span style="background:var(--orange);color:#fff;border-radius:8px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px;">TODAY</span>' : ''}
+        ${existing ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Currently: ${existing.emoji||''} ${existing.name}</div>` : ''}
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="confirmDayPick('${dk}','${DAYS[i]}','${recipeId||''}',${extSugg ? JSON.stringify(extSugg).replace(/'/g,'&apos;').replace(/"/g,'&quot;') : 'null'})">${existing ? 'Replace' : 'Pick'}</button>
+    </div>`;
+  });
+  document.getElementById('day-picker-body').innerHTML = html;
+  document.getElementById('day-picker-overlay').classList.remove('hidden');
+}
+
+function closeDayPicker() {
+  document.getElementById('day-picker-overlay').classList.add('hidden');
+  dayPickerCallback = null;
+}
+
+function confirmDayPick(dk, dayName, recipeId, extSugg) {
+  const plan = getWeekPlan();
+  const oldId = plan[dk];
+  let finalId = recipeId;
+
+  if (!finalId && extSugg) {
+    // Add to recipe book first
+    const existing = getRecipes().find(r => r.name.toLowerCase() === extSugg.name.toLowerCase());
+    if (existing) {
+      finalId = existing.id;
+    } else {
+      const newR = { id: uid(), name: extSugg.name, emoji: extSugg.emoji||'🍽️', desc: extSugg.desc||'', tags: extSugg.tags||[], photo: extSugg.photo||'', ingredients: extSugg.ingredients||[], steps: extSugg.steps||[], sourceUrl: extSugg.url||'' };
+      const recipes = getRecipes(); recipes.push(newR); saveRecipes(recipes);
+      logActivity('recipe_add', { name: extSugg.name });
+      finalId = newR.id;
+    }
+  }
+  if (!finalId) { closeDayPicker(); return; }
+
+  const oldRecipe = oldId ? getRecipes().find(r => r.id === oldId) : null;
+  const newRecipe = getRecipes().find(r => r.id === finalId);
+  plan[dk] = finalId;
+  saveWeekPlan(plan);
+  logActivity('plan_set', { day: dayName, recipeName: newRecipe ? newRecipe.name : '', changedFrom: oldRecipe ? oldRecipe.name : null });
+  closeDayPicker();
+  showToast(`${newRecipe ? newRecipe.name : 'Dish'} planned for ${dayName}!`);
+  if (currentPage === 'plan') renderPlan();
+  else navigate('plan');
+}
+
+// ─── PICKER MODAL ───
+function openPicker(dk, dayName) {
+  pickerDateKey = dk;
+  pickerDay = dayName;
+  document.getElementById('picker-title').textContent = `Choose dish for ${dayName}`;
+  document.getElementById('picker-search').value = '';
+  renderPickerList();
+  document.getElementById('picker-overlay').classList.remove('hidden');
+}
+
+function closePicker() {
+  document.getElementById('picker-overlay').classList.add('hidden');
+  pickerDateKey = null; pickerDay = null;
+}
+
+function renderPickerList() {
+  const q = document.getElementById('picker-search').value.toLowerCase();
+  const recipes = getRecipes().filter(r => !q || r.name.toLowerCase().includes(q) || (r.tags||[]).some(t=>t.toLowerCase().includes(q)));
+  const ext = EXT_SUGGESTIONS.filter(s => !q || s.name.toLowerCase().includes(q) || (s.tags||[]).some(t=>t.toLowerCase().includes(q)));
+  let html = '';
+  if (recipes.length) {
+    html += '<div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Your Recipes</div>';
+    html += recipes.map(r => `<div class="picker-recipe-row" onclick="assignDay('${r.id}')">
+      ${thumbHtmlSmall(r, 44, 44)}
+      <div>
+        <div class="picker-recipe-name">${r.emoji||''} ${r.name}</div>
+        <div class="picker-recipe-tags">${(r.tags||[]).join(', ')}</div>
+      </div>
+    </div>`).join('');
+  }
+  if (ext.length) {
+    html += '<div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 8px;">Discover</div>';
+    html += ext.map(s => {
+      const inBook = getRecipes().some(r => r.name.toLowerCase() === s.name.toLowerCase());
+      const savedR = inBook ? getRecipes().find(r => r.name.toLowerCase() === s.name.toLowerCase()) : null;
+      return `<div class="picker-recipe-row" onclick="${savedR ? `assignDay('${savedR.id}')` : `assignExtDay(${JSON.stringify(s).replace(/"/g,'&quot;')})`}">
+        ${thumbHtmlSmall(s, 44, 44)}
+        <div>
+          <div class="picker-recipe-name">${s.emoji||''} ${s.name} ${inBook ? '<span class="badge-in-book">· In book</span>' : ''}</div>
+          <div class="picker-recipe-tags">${(s.tags||[]).join(', ')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  if (!html) html = '<div class="empty-state">No recipes found</div>';
+  document.getElementById('picker-body').innerHTML = html;
+}
+
+function assignDay(recipeId) {
+  if (!pickerDateKey) return;
+  const plan = getWeekPlan();
+  const oldId = plan[pickerDateKey];
+  plan[pickerDateKey] = recipeId;
+  saveWeekPlan(plan);
+  const recipe = getRecipes().find(r => r.id === recipeId);
+  if (oldId && oldId !== recipeId) {
+    const oldR = getRecipes().find(r => r.id === oldId);
+    logActivity('plan_set', { day: pickerDateKey, recipeName: recipe ? recipe.name : '', changedFrom: oldR ? oldR.name : '' });
+  } else {
+    logActivity('plan_set', { day: pickerDateKey, recipeName: recipe ? recipe.name : '' });
+  }
+  closePicker();
+  showToast(`Planned: ${recipe ? recipe.name : 'dish'}`);
+  renderPlan();
+}
+
+function assignExtDay(s) {
+  // Save ext suggestion to recipe book first, then assign
+  const existing = getRecipes().find(r => r.name.toLowerCase() === s.name.toLowerCase());
+  if (existing) { assignDay(existing.id); return; }
+  const recipes = getRecipes();
+  const newR = { id: uid(), name: s.name, emoji: s.emoji||'🍽️', desc: s.desc||'', tags: s.tags||[], photo: s.photo||'', ingredients: s.ingredients||[], steps: s.steps||[], sourceUrl: s.url||'' };
+  recipes.push(newR);
+  saveRecipes(recipes);
+  logActivity('recipe_add', { name: s.name });
+  assignDay(newR.id);
+}
+
+// ─── EXT DETAIL MODAL ───
+function openExtDetail(s) {
+  currentExtDetail = s;
+  document.getElementById('ext-detail-title').textContent = `${s.emoji||''} ${s.name}`;
+  const inBook = getRecipes().some(r => r.name.toLowerCase() === s.name.toLowerCase());
+  let html = '';
+  if (s.photo) html += `<img src="${s.photo}" style="width:100%;max-height:220px;object-fit:cover;border-radius:var(--radius);margin-bottom:16px;" onerror="this.style.display='none'">`;
+  html += `<p style="color:var(--text-muted);margin-bottom:12px;">${s.desc||''}</p>`;
+  html += `<div class="card-tags" style="margin-bottom:12px;">${(s.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+  if (s.url) html += `<p style="margin-bottom:16px;font-size:13px;">Source: <a href="${s.url}" target="_blank" class="source-link">${s.url}</a></p>`;
+  if (s.ingredients && s.ingredients.length) {
+    html += `<div class="detail-section"><div class="detail-section-title">Ingredients</div><ul class="ingredient-list">${s.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  }
+  if (s.steps && s.steps.length) {
+    html += `<div class="detail-section"><div class="detail-section-title">Steps</div><ol class="steps-list">${s.steps.map(st=>`<li>${st}</li>`).join('')}</ol></div>`;
+  }
+  document.getElementById('ext-detail-body').innerHTML = html;
+  // Footer buttons
+  let footerHtml = '';
+  if (!inBook) footerHtml += `<button class="btn btn-secondary" onclick="addExtToBook()">+ Add to Recipe Book</button>`;
+  footerHtml += `<button class="btn btn-primary" onclick="planExtForDay()">Plan for a Day</button>`;
+  document.getElementById('ext-detail-footer').innerHTML = footerHtml;
+  document.getElementById('ext-detail-overlay').classList.remove('hidden');
+}
+
+function closeExtDetail() {
+  document.getElementById('ext-detail-overlay').classList.add('hidden');
+  currentExtDetail = null;
+}
+
+function addExtToBook() {
+  if (!currentExtDetail) return;
+  const s = currentExtDetail;
+  const existing = getRecipes().find(r => r.name.toLowerCase() === s.name.toLowerCase());
+  if (existing) { showToast('Already in your recipe book!'); closeExtDetail(); return; }
+  const recipes = getRecipes();
+  const newR = { id: uid(), name: s.name, emoji: s.emoji||'🍽️', desc: s.desc||'', tags: s.tags||[], photo: s.photo||'', ingredients: s.ingredients||[], steps: s.steps||[], sourceUrl: s.url||'' };
+  recipes.push(newR);
+  saveRecipes(recipes);
+  logActivity('recipe_add', { name: s.name });
+  showToast(`"${s.name}" added to your recipe book!`);
+  closeExtDetail();
+  if (currentPage === 'recipes') renderRecipes();
+}
+
+// ─── RECIPES PAGE ───
+function renderRecipes() {
+  const q = (document.getElementById('recipes-search')?.value||'').toLowerCase();
+  const recipes = getRecipes().filter(r => !q || r.name.toLowerCase().includes(q) || (r.desc||'').toLowerCase().includes(q) || (r.tags||[]).some(t=>t.toLowerCase().includes(q)));
+  const grid = document.getElementById('recipes-grid');
+  grid.innerHTML = recipes.length ? recipes.map(r => recipeCardHtml(r, false)).join('') : '<div class="empty-state" style="grid-column:1/-1;"><div class="es-emoji">📖</div>No recipes found</div>';
+  // Suggested
+  document.getElementById('recipes-suggested').innerHTML = EXT_SUGGESTIONS.map(s => extSuggestionCardHtml(s, false)).join('');
+}
+
+// ─── RECIPE DETAIL ───
+function openRecipeDetailById(id) {
+  detailBackPage = currentPage;
+  const recipe = getRecipes().find(r => r.id === id);
+  if (!recipe) { showToast('Recipe not found'); return; }
+  renderRecipeDetailPage(recipe);
+  navigate('recipe-detail');
+  document.getElementById('recipe-detail-back').onclick = () => navigate(detailBackPage === 'recipe-detail' ? 'recipes' : detailBackPage);
+}
+
+function goBackFromDetail() {
+  navigate(detailBackPage || 'recipes');
+}
+
+function renderRecipeDetailPage(recipe) {
+  const { avg, count } = avgRating(recipe.id);
+  let html = '';
+  if (recipe.photo) {
+    html += `<img class="detail-photo" src="${recipe.photo}" alt="${recipe.name}" onerror="this.style.display='none';">`;
+  } else {
+    html += `<div class="detail-emoji-big">${recipe.emoji||'🍽️'}</div>`;
+  }
+  html += `<h1 style="font-size:28px;font-weight:800;margin-bottom:8px;">${recipe.emoji||''} ${recipe.name}</h1>`;
+  html += `<p style="color:var(--text-muted);margin-bottom:12px;">${recipe.desc||''}</p>`;
+  html += `<div class="detail-meta">`;
+  if (count > 0) html += `<div>${starsHtml(avg, count)}</div>`;
+  html += `<div class="card-tags">${(recipe.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+  html += `</div>`;
+  if (recipe.sourceUrl) html += `<p style="margin-bottom:16px;font-size:13px;">Source: <a href="${recipe.sourceUrl}" target="_blank" class="source-link">${recipe.sourceUrl}</a></p>`;
+  if (recipe.ingredients && recipe.ingredients.length) {
+    html += `<div class="detail-section"><div class="detail-section-title">🛒 Ingredients</div><ul class="ingredient-list">${recipe.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+  }
+  if (recipe.steps && recipe.steps.length) {
+    html += `<div class="detail-section"><div class="detail-section-title">👨‍🍳 How to make it</div><ol class="steps-list">${recipe.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>`;
+  }
+  html += `<div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="openDayPicker('${recipe.id}',null)">📅 Plan this dish</button>
+    <button class="btn btn-secondary" onclick="rateRecipeById('${recipe.id}')">⭐ Rate</button>
+    <button class="btn btn-secondary" onclick="editRecipeById('${recipe.id}')">✏️ Edit</button>
+    <button class="btn btn-secondary" onclick="deleteRecipeById('${recipe.id}')">🗑️ Delete</button>
+  </div>`;
+
+  // Ratings breakdown
+  const allRatings = getRatings().filter(r => r.recipeId === recipe.id);
+  if (allRatings.length) {
+    html += `<div class="detail-section"><div class="detail-section-title">💬 Ratings (${allRatings.length})</div>`;
+    html += allRatings.slice().reverse().map(r => `
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--orange-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">👤</div>
+        <div style="flex:1;">
+          <div style="font-weight:600;font-size:14px;">${r.raterName||'Guest'} <span style="color:var(--star);font-size:14px;">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span></div>
+          ${r.comment ? `<div style="font-size:13px;color:var(--text-muted);margin-top:2px;">"${r.comment}"</div>` : ''}
+          <div style="font-size:11px;color:var(--text-light);margin-top:2px;">${timeAgo(r.ts)}</div>
+        </div>
+      </div>`).join('');
+    html += `</div>`;
+  }
+
+  document.getElementById('recipe-detail-content').innerHTML = html;
+}
+
+function rateRecipeById(id) {
+  navigate('rate');
+  setTimeout(() => {
+    const sel = document.getElementById('rate-recipe-select');
+    if (sel) sel.value = id;
+  }, 100);
+}
+
+function editRecipeById(id) {
+  currentEditRecipeId = id;
+  navigate('add-recipe');
+}
+
+function deleteRecipeById(id) {
+  if (!confirm('Delete this recipe?')) return;
+  _sbDeleteRecipe(id);
+  const recipes = getRecipes().filter(r => r.id !== id);
+  saveRecipes(recipes);
+  // Remove from plan
+  const plan = getWeekPlan();
+  let changed = false;
+  Object.keys(plan).forEach(k => { if (plan[k] === id) { delete plan[k]; changed = true; } });
+  if (changed) saveWeekPlan(plan);
+  showToast('Recipe deleted');
+  navigate(detailBackPage || 'recipes');
+}
+
+// ─── ADD / EDIT RECIPE ───
+function renderAddRecipe() {
+  // Emoji grid
+  const grid = document.getElementById('recipe-emoji-grid');
+  grid.innerHTML = RECIPE_EMOJIS.map(e => `<button type="button" class="emoji-pick-btn" onclick="selectRecipeEmoji('${e}')">${e}</button>`).join('');
+  document.getElementById('add-recipe-form').reset();
+  document.getElementById('import-status').textContent = '';
+  if (currentEditRecipeId) {
+    const recipe = getRecipes().find(r => r.id === currentEditRecipeId);
+    if (recipe) {
+      document.getElementById('add-recipe-title').textContent = 'Edit Recipe';
+      document.getElementById('edit-recipe-id').value = recipe.id;
+      document.getElementById('recipe-name-input').value = recipe.name||'';
+      document.getElementById('recipe-emoji-input').value = recipe.emoji||'';
+      document.getElementById('recipe-desc-input').value = recipe.desc||'';
+      document.getElementById('recipe-tags-input').value = (recipe.tags||[]).join(', ');
+      document.getElementById('recipe-photo-input').value = recipe.photo||'';
+      document.getElementById('recipe-ingredients-input').value = (recipe.ingredients||[]).join('\n');
+      document.getElementById('recipe-steps-input').value = (recipe.steps||[]).join('\n');
+      document.getElementById('recipe-source-input').value = recipe.sourceUrl||'';
+    }
+  } else {
+    document.getElementById('add-recipe-title').textContent = 'Add New Recipe';
+    document.getElementById('edit-recipe-id').value = '';
+    currentEditRecipeId = null;
+  }
+}
+
+function selectRecipeEmoji(e) {
+  document.getElementById('recipe-emoji-input').value = e;
+  document.querySelectorAll('#recipe-emoji-grid .emoji-pick-btn').forEach(b => b.classList.toggle('selected', b.textContent === e));
+}
+
+function submitRecipe(e) {
+  e.preventDefault();
+  const editId = document.getElementById('edit-recipe-id').value;
+  const name = document.getElementById('recipe-name-input').value.trim();
+  if (!name) { showToast('Name is required'); return; }
+  const recipe = {
+    id: editId || uid(),
+    name,
+    emoji: document.getElementById('recipe-emoji-input').value.trim() || '🍽️',
+    desc: document.getElementById('recipe-desc-input').value.trim(),
+    tags: document.getElementById('recipe-tags-input').value.split(',').map(t=>t.trim()).filter(Boolean),
+    photo: document.getElementById('recipe-photo-input').value.trim(),
+    ingredients: document.getElementById('recipe-ingredients-input').value.split('\n').map(l=>l.trim()).filter(Boolean),
+    steps: document.getElementById('recipe-steps-input').value.split('\n').map(l=>l.trim()).filter(Boolean),
+    sourceUrl: document.getElementById('recipe-source-input').value.trim()
+  };
+  const recipes = getRecipes();
+  if (editId) {
+    const idx = recipes.findIndex(r => r.id === editId);
+    if (idx >= 0) {
+      const old = recipes[idx];
+      const changes = [];
+      ['name','desc','photo','sourceUrl'].forEach(f => { if (old[f] !== recipe[f]) changes.push({field:f, from:old[f], to:recipe[f]}); });
+      logActivity('recipe_edit', { name: recipe.name, changes });
+      recipes[idx] = recipe;
+    }
+  } else {
+    recipes.push(recipe);
+    logActivity('recipe_add', { name: recipe.name });
+  }
+  saveRecipes(recipes);
+  currentEditRecipeId = null;
+  showToast(editId ? 'Recipe updated!' : 'Recipe added!');
+  navigate('recipes');
+}
+
+async function importFromUrl() {
+  const url = document.getElementById('import-url-input').value.trim();
+  if (!url) { showToast('Enter a URL first'); return; }
+  const status = document.getElementById('import-status');
+  status.textContent = 'Importing...';
+  const proxyUrls = [
+    'https://api.allorigins.win/get?url=' + encodeURIComponent(url) + '&t=' + Date.now(),
+    'https://corsproxy.io/?' + encodeURIComponent(url)
+  ];
+  let html = null;
+  for (const proxy of proxyUrls) {
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 12000);
+      const res = await fetch(proxy, { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (!res.ok) continue;
+      const data = await res.json().catch(async () => { const t = await res.text(); return { contents: t }; });
+      html = data.contents || data;
+      if (html) break;
+    } catch { continue; }
+  }
+  if (!html) { status.textContent = 'Could not fetch URL. Try copying the recipe manually.'; return; }
+  // Parse schema.org JSON-LD
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(typeof html === 'string' ? html : JSON.stringify(html), 'text/html');
+    let recipe = null;
+    doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => {
+      try {
+        const obj = JSON.parse(s.textContent);
+        const items = Array.isArray(obj) ? obj : (obj['@graph'] || [obj]);
+        items.forEach(item => {
+          if (item['@type'] === 'Recipe' || (Array.isArray(item['@type']) && item['@type'].includes('Recipe'))) {
+            recipe = item;
+          }
+        });
+      } catch {}
+    });
+    if (recipe) {
+      document.getElementById('recipe-name-input').value = recipe.name || '';
+      document.getElementById('recipe-desc-input').value = recipe.description || '';
+      const img = recipe.image ? (Array.isArray(recipe.image) ? recipe.image[0] : (typeof recipe.image === 'object' ? recipe.image.url : recipe.image)) : '';
+      document.getElementById('recipe-photo-input').value = img || '';
+      const ings = recipe.recipeIngredient || [];
+      document.getElementById('recipe-ingredients-input').value = ings.join('\n');
+      const steps = recipe.recipeInstructions || [];
+      const stepsText = steps.map(s => typeof s === 'string' ? s : (s.text || s.name || '')).filter(Boolean);
+      document.getElementById('recipe-steps-input').value = stepsText.join('\n');
+      document.getElementById('recipe-source-input').value = url;
+      status.textContent = '✓ Imported successfully!';
+      status.style.color = 'var(--orange)';
+    } else {
+      status.textContent = 'Could not find recipe data. Fill in manually.';
+    }
+  } catch { status.textContent = 'Parse error. Fill in manually.'; }
+}
+
+// ─── RATE PAGE ───
+function renderRate() {
+  currentRating = 0;
+  updateRateStars();
+  // Banner
+  const banner = document.getElementById('rate-signed-in-banner');
+  const nameGroup = document.getElementById('rate-name-group');
+  if (currentUser && !currentUser.isGuest) {
+    banner.style.display = 'flex';
+    banner.innerHTML = `<span>${currentUser.emoji}</span> Signed in as <strong>${currentUser.name}</strong>`;
+    nameGroup.style.display = 'none';
+  } else if (currentUser && currentUser.isGuest) {
+    banner.style.display = 'flex';
+    banner.innerHTML = `<span>${currentUser.emoji}</span> Rating as <strong>${currentUser.name||'Guest'}</strong>`;
+    nameGroup.style.display = 'none';
+  } else {
+    banner.style.display = 'none';
+    nameGroup.style.display = '';
+  }
+  // Populate recipe dropdown
+  const sel = document.getElementById('rate-recipe-select');
+  const recipes = getRecipes();
+  // Also include this week's planned recipes at top
+  const plan = getWeekPlan();
+  const weekIds = new Set(Object.values(plan));
+  const weekRecipes = recipes.filter(r => weekIds.has(r.id));
+  const restRecipes = recipes.filter(r => !weekIds.has(r.id));
+  let opts = '<option value="">-- Select a dish --</option>';
+  if (weekRecipes.length) {
+    opts += '<optgroup label="This week">' + weekRecipes.map(r => `<option value="${r.id}">${r.emoji||''} ${r.name}</option>`).join('') + '</optgroup>';
+  }
+  if (restRecipes.length) {
+    opts += '<optgroup label="All recipes">' + restRecipes.map(r => `<option value="${r.id}">${r.emoji||''} ${r.name}</option>`).join('') + '</optgroup>';
+  }
+  sel.innerHTML = opts;
+  document.getElementById('rate-comment').value = '';
+  // Recent ratings
+  const recent = getRatings().slice(-5).reverse();
+  const rr = document.getElementById('rate-recent-ratings');
+  if (rr) {
+    rr.innerHTML = recent.length ? recent.map(r => {
+      const rec = recipes.find(x => x.id === r.recipeId);
+      return `<div class="activity-item">
+        <div class="activity-avatar" style="font-size:16px;">${'★'.repeat(r.rating)}</div>
+        <div class="activity-text">
+          <span class="activity-actor">${r.raterName||'Guest'}</span> rated <strong>${rec ? rec.name : '?'}</strong>
+          ${r.comment ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">"${r.comment}"</div>` : ''}
+          <div class="activity-time">${timeAgo(r.ts)}</div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-state" style="padding:20px;"><div>No ratings yet</div></div>';
+  }
+}
+
+function setRating(val) {
+  currentRating = val;
+  updateRateStars();
+}
+
+function updateRateStars() {
+  document.querySelectorAll('.rate-star').forEach(s => {
+    s.classList.toggle('active', parseInt(s.dataset.val) <= currentRating);
+  });
+  const labels = ['','😕 Not great','😐 It was okay','😊 Pretty good','😄 Really good','🤩 Amazing!'];
+  const lbl = document.getElementById('rate-label');
+  if (lbl) lbl.textContent = labels[currentRating] || '';
+}
+
+function submitRating() {
+  const sel = document.getElementById('rate-recipe-select');
+  const recipeId = sel.value;
+  if (!recipeId) { showToast('Please select a dish'); return; }
+  if (!currentRating) { showToast('Please select a star rating'); return; }
+  let raterName = '';
+  if (currentUser) {
+    raterName = currentUser.name || 'Guest';
+  } else {
+    raterName = document.getElementById('rate-name-input').value.trim() || 'Anonymous';
+  }
+  const ratings = getRatings();
+  ratings.push({ id: uid(), recipeId, rating: currentRating, raterName, raterId: currentUser?.id||null, comment: document.getElementById('rate-comment').value.trim(), ts: Date.now() });
+  saveRatings(ratings);
+  const recipe = getRecipes().find(r => r.id === recipeId);
+  logActivity('rating_add', { recipeName: recipe ? recipe.name : '', rating: currentRating });
+
+  // Show success screen
+  const starLabels = ['','😕 Not great','😐 It was okay','😊 Pretty good','😄 Really good','🤩 Amazing!'];
+  document.getElementById('rating-success-stars').textContent = '★'.repeat(currentRating) + '☆'.repeat(5 - currentRating);
+  document.getElementById('rating-success-title').textContent = starLabels[currentRating];
+  document.getElementById('rating-success-sub').textContent = `You rated ${recipe ? recipe.name : 'this dish'} ${currentRating} out of 5`;
+  document.getElementById('rating-success-overlay').classList.remove('hidden');
+
+  currentRating = 0;
+  updateRateStars();
+  sel.value = '';
+  document.getElementById('rate-comment').value = '';
+  renderRate();
+}
+
+function closeRatingSuccess() {
+  document.getElementById('rating-success-overlay').classList.add('hidden');
+}
+
+// ─── ACTIVITY PAGE ───
+function renderActivity() {
+  const activity = getActivity();
+  if (!activity.length) {
+    document.getElementById('activity-list').innerHTML = '<div class="empty-state"><div class="es-emoji">📋</div>No activity yet — start planning and rating dishes!</div>';
+    return;
+  }
+  // Group by day
+  const groups = {};
+  activity.forEach(item => {
+    const d = new Date(item.ts);
+    const key = dateKey(d);
+    const today = dateKey(new Date());
+    const yesterday = (() => { const y = new Date(); y.setDate(y.getDate()-1); return dateKey(y); })();
+    const label = key === today ? 'Today' : key === yesterday ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+    if (!groups[label]) groups[label] = [];
+    groups[label].push(item);
+  });
+  let html = '';
+  Object.entries(groups).forEach(([label, items]) => {
+    html += `<div class="activity-day-header">${label}</div>`;
+    html += renderActivityItems(items);
+  });
+  document.getElementById('activity-list').innerHTML = html;
+}
+
+function renderActivityItems(items) {
+  return items.map(item => {
+    const txt = activityText(item);
+    return `<div class="activity-item">
+      <div class="activity-avatar">${item.actorEmoji||'👤'}</div>
+      <div class="activity-text">
+        <span class="activity-actor">${item.actorName||'Guest'}</span> ${txt}
+        <div class="activity-time">${timeAgo(item.ts)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function activityText(item) {
+  const p = item.payload || {};
+  switch (item.type) {
+    case 'recipe_add': return `added recipe <strong>${p.name||''}</strong>`;
+    case 'recipe_edit': {
+      const changes = p.changes || [];
+      const nameChange = changes.find(c => c.field === 'name');
+      if (nameChange) {
+        return `renamed <strong>${nameChange.from}</strong> to <strong>${nameChange.to}</strong>`;
+      }
+      const fields = changes.map(c => c.field).join(', ');
+      return `edited recipe <strong>${p.name||''}</strong>${fields ? ` (${fields})` : ''}`;
+    }
+    case 'rating_add': return `rated <strong>${p.recipeName||''}</strong> ${'★'.repeat(p.rating||0)}`;
+    case 'plan_set': {
+      if (p.changedFrom) return `changed <strong>${p.day}</strong> from <strong>${p.changedFrom}</strong> to <strong>${p.recipeName}</strong>`;
+      return `planned <strong>${p.recipeName||''}</strong> for <strong>${p.day||''}</strong>`;
+    }
+    case 'plan_clear': return `removed <strong>${p.recipeName||''}</strong> from the plan`;
+    default: return JSON.stringify(p);
+  }
+}
+
+// ─── PROFILE OVERLAY ───
+function showProfileOverlay() {
+  renderMembersGrid();
+  renderEmojiGrids();
+  showProfileStep('profile-step-pick');
+  document.getElementById('profile-overlay').classList.remove('hidden');
+  document.getElementById('profile-overlay-title').textContent = '👋 Who\'s cooking tonight?';
+}
+
+function hideProfileOverlay() {
+  document.getElementById('profile-overlay').classList.add('hidden');
+}
+
+function showProfileStep(stepId) {
+  document.querySelectorAll('.profile-step').forEach(s => s.classList.remove('active'));
+  document.getElementById(stepId).classList.add('active');
+}
+
+function renderMembersGrid() {
+  const members = getMembers();
+  document.getElementById('profile-members-grid').innerHTML = members.map(m => `
+    <button class="member-avatar-btn" onclick="selectMember('${m.id}')">
+      <div class="member-avatar-emoji">${m.emoji}</div>
+      <div class="member-avatar-name">${m.name}</div>
+      <div class="member-avatar-pin-indicator">${m.pin ? '🔒 PIN set' : 'No PIN'}</div>
+    </button>
+  `).join('');
+}
+
+function renderEmojiGrids() {
+  // New member emoji grid
+  document.getElementById('new-member-emoji-grid').innerHTML = EMOJIS.map(e =>
+    `<button type="button" class="emoji-pick-btn ${e === newMemberEmoji ? 'selected' : ''}" onclick="pickNewMemberEmoji('${e}')">${e}</button>`
+  ).join('');
+}
+
+function pickNewMemberEmoji(e) {
+  newMemberEmoji = e;
+  document.getElementById('new-member-emoji-preview').textContent = e;
+  document.querySelectorAll('#new-member-emoji-grid .emoji-pick-btn').forEach(b => b.classList.toggle('selected', b.textContent === e));
+}
+
+function selectMember(id) {
+  const members = getMembers();
+  const member = members.find(m => m.id === id);
+  if (!member) return;
+  if (member.pin) {
+    pinTarget = member;
+    pinEntered = '';
+    document.getElementById('pin-prompt-text').textContent = `Enter PIN for ${member.emoji} ${member.name}`;
+    updatePinDots('pin-dots-display', pinEntered);
+    buildNumpad('pin-numpad', handlePinInput);
+    showProfileStep('profile-step-pin');
+  } else {
+    loginAs(member);
+  }
+}
+
+function loginAs(member) {
+  currentUser = { id: member.id, name: member.name, emoji: member.emoji, pin: member.pin, color: member.color };
+  saveCurrentUser(currentUser);
+  hideProfileOverlay();
+  updateNavUser();
+  renderHome();
+  showToast(`Welcome, ${member.emoji} ${member.name}!`);
+}
+
+function updateNavUser() {
+  const btn = document.getElementById('nav-user-btn');
+  if (currentUser) {
+    btn.textContent = `${currentUser.emoji} ${currentUser.name.slice(0,10)}`;
+  } else {
+    btn.textContent = '👤 Login';
+  }
+}
+
+// PIN
+function buildNumpad(containerId, handler) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  [1,2,3,4,5,6,7,8,9].forEach(n => html += `<button class="numpad-btn" onclick="${handler.name}(${n})">${n}</button>`);
+  html += `<button class="numpad-btn delete" onclick="${handler.name}('del')">⌫</button>`;
+  html += `<button class="numpad-btn" onclick="${handler.name}(0)">0</button>`;
+  html += `<button class="numpad-btn confirm" onclick="${handler.name}('ok')">✓</button>`;
+  container.innerHTML = html;
+}
+
+function updatePinDots(containerId, entered) {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById(containerId === 'pin-dots-display' ? `pd${i}` : `spd${i}`);
+    if (dot) dot.classList.toggle('filled', i < entered.length);
+  }
+}
+
+function handlePinInput(val) {
+  if (val === 'del') { pinEntered = pinEntered.slice(0,-1); }
+  else if (val === 'ok') { verifyPin(); return; }
+  else if (pinEntered.length < 4) { pinEntered += val; }
+  updatePinDots('pin-dots-display', pinEntered);
+  if (pinEntered.length === 4) setTimeout(verifyPin, 200);
+}
+
+function verifyPin() {
+  if (!pinTarget) return;
+  if (pinEntered === pinTarget.pin) {
+    loginAs(pinTarget);
+    pinTarget = null; pinEntered = '';
+  } else {
+    pinEntered = '';
+    updatePinDots('pin-dots-display', '');
+    const el = document.getElementById('profile-step-pin');
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
+    showToast('Wrong PIN, try again');
+  }
+}
+
+// Set PIN
+function buildSetPinNumpad() {
+  buildNumpad('setpin-numpad', handleSetPinInput);
+}
+
+function handleSetPinInput(val) {
+  if (setPinStage === 'enter') {
+    if (val === 'del') { setPinFirst = setPinFirst.slice(0,-1); }
+    else if (val === 'ok') {
+      if (setPinFirst.length === 4) { window._pinConfirmTarget = setPinFirst; setPinFirst = ''; setPinStage = 'confirm'; document.getElementById('setpin-prompt').textContent = 'Confirm your PIN'; updatePinDots('setpin-dots-display', ''); }
+      return;
+    }
+    else if (setPinFirst.length < 4) { setPinFirst += String(val); }
+    updatePinDots('setpin-dots-display', setPinFirst);
+    if (setPinFirst.length === 4) { setTimeout(() => { window._pinConfirmTarget = setPinFirst; setPinFirst = ''; setPinStage = 'confirm'; document.getElementById('setpin-prompt').textContent = 'Confirm your PIN'; updatePinDots('setpin-dots-display', ''); }, 200); }
+  } else {
+    if (val === 'del') { setPinFirst = setPinFirst.slice(0,-1); }
+    else if (val === 'ok') {
+      if (setPinFirst.length === 4) { if (setPinFirst === window._pinConfirmTarget) saveMemberPin(setPinFirst); else { setPinFirst = ''; setPinStage = 'enter'; document.getElementById('setpin-prompt').textContent = 'PINs didn\'t match. Try again.'; updatePinDots('setpin-dots-display', ''); showToast('PINs didn\'t match'); } }
+      return;
+    }
+    else if (setPinFirst.length < 4) { setPinFirst += String(val); }
+    updatePinDots('setpin-dots-display', setPinFirst);
+    if (setPinFirst.length === 4) { setTimeout(() => { if (setPinFirst === window._pinConfirmTarget) saveMemberPin(setPinFirst); else { setPinFirst = ''; setPinStage = 'enter'; document.getElementById('setpin-prompt').textContent = 'PINs didn\'t match. Try again.'; updatePinDots('setpin-dots-display', ''); showToast('PINs didn\'t match'); } }, 200); }
+  }
+}
+
+function saveMemberPin(pin) {
+  if (!setPinMember) return;
+  const members = getMembers();
+  const m = members.find(x => x.id === setPinMember.id);
+  if (m) { m.pin = pin; saveMembers(members); }
+  setPinMember.pin = pin;
+  loginAs(setPinMember);
+  setPinMember = null; setPinFirst = ''; setPinStage = 'enter';
+}
+
+function skipPin() {
+  if (setPinMember) loginAs(setPinMember);
+  setPinMember = null;
+}
+
+function createMember() {
+  const name = document.getElementById('new-member-name').value.trim();
+  if (!name) { showToast('Please enter a name'); return; }
+  const members = getMembers();
+  const newMember = { id: uid(), name, emoji: newMemberEmoji, pin: '', color: '#e8622a' };
+  members.push(newMember);
+  saveMembers(members);
+  setPinMember = newMember;
+  setPinFirst = ''; setPinStage = 'enter';
+  document.getElementById('setpin-prompt').textContent = 'Set a 4-digit PIN (optional)';
+  buildSetPinNumpad();
+  updatePinDots('setpin-dots-display', '');
+  showProfileStep('profile-step-setpin');
+  renderMembersGrid();
+}
+
+function continueAsGuest() {
+  const name = document.getElementById('guest-name-input').value.trim() || 'Guest';
+  currentUser = { id: 'guest-' + uid(), name, emoji: '👤', isGuest: true };
+  saveCurrentUser(currentUser);
+  hideProfileOverlay();
+  updateNavUser();
+  renderHome();
+  showToast(`Welcome, ${name}!`);
+}
+
+function skipGuest() {
+  currentUser = { id: 'guest-anon', name: 'Guest', emoji: '👤', isGuest: true };
+  saveCurrentUser(currentUser);
+  hideProfileOverlay();
+  updateNavUser();
+  renderHome();
+}
+
+// ─── SETTINGS PAGE ───
+function renderSettings() {
+  const members = getMembers();
+  document.getElementById('settings-members-list').innerHTML = members.map(m => `
+    <div class="card" style="padding:16px 20px;display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+      <div style="font-size:30px;">${m.emoji}</div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:15px;">${m.name}</div>
+        <div style="font-size:13px;color:var(--text-muted);">${m.pin ? '🔒 PIN set' : 'No PIN'}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        ${m.pin
+          ? `<button class="btn btn-secondary btn-sm" onclick="removeMemberPin('${m.id}')">Remove PIN</button>`
+          : `<button class="btn btn-secondary btn-sm" onclick="setupPinForMember('${m.id}')">Set PIN</button>`}
+        <button class="btn btn-secondary btn-sm" style="color:#e74c3c;" onclick="deleteMember('${m.id}')">✕</button>
+        </div>
+    </div>
+  `).join('');
+}
+
+function openAddMemberFromSettings() {
+  showProfileOverlay();
+  setTimeout(() => showProfileStep('step-new-member'), 100);
+}
+
+function removeMemberPin(id) {
+  const members = getMembers();
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`Remove PIN for ${m.name}?`)) return;
+  m.pin = '';
+  saveMembers(members);
+  showToast('PIN removed');
+  renderSettings();
+}
+
+function setupPinForMember(id) {
+  showProfileOverlay();
+  setTimeout(() => {
+    const members = getMembers();
+    const m = members.find(x => x.id === id);
+    if (!m) return;
+    showProfileStep('step-set-pin');
+    document.getElementById('set-pin-name').textContent = m.name;
+    window._pinSetupMemberId = id;
+  }, 100);
+}
+
+function deleteMember(id) {
+  const members = getMembers();
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm(`Remove ${m.name} from the family?`)) return;
+  _sbDeleteMember(id);
+  saveMembers(members.filter(x => x.id !== id));
+  if (currentUser && currentUser.id === id) {
+    currentUser = null;
+    saveCurrentUser(null);
+    updateNavUser();
+  }
+  showToast(`${m.name} removed`);
+  renderSettings();
+}
+
+function clearWeekPlan() {
+  if (!confirm('Clear all planned dishes this week?')) return;
+  saveWeekPlan({});
+  showToast('Week plan cleared');
+}
+
+function clearActivity() {
+  if (!confirm('Clear all activity history?')) return;
+  saveActivity([]);
+  showToast('Activity cleared');
+}
+
+function clearAllRatings() {
+  if (!confirm('Delete all ratings? This cannot be undone.')) return;
+  saveRatings([]);
+  showToast('All ratings cleared');
+}
+
+// ─── planExtForDay ───
+function planExtForDay() {
+  if (!currentExtDetail) return;
+  const cached = Object.assign({}, currentExtDetail);
+  closeExtDetail();
+  openDayPicker(null, cached);
+}
+
+// ─── INIT ───
+async function initApp() {
+  const loading = document.getElementById('loading-overlay');
+  loading.style.display = 'flex';
+
+  const [rr, mr, wr, ratr, actr] = await Promise.all([
+    sb.from('recipes').select('*').order('created_at'),
+    sb.from('members').select('*'),
+    sb.from('week_plan').select('*'),
+    sb.from('ratings').select('*').order('created_at', { ascending: false }),
+    sb.from('activity').select('*').order('created_at', { ascending: false })
+  ]);
+
+  _db.recipes  = (rr.data   || []).map(r => r.data);
+  _db.members  = (mr.data   || []).map(m => m.data);
+  _db.ratings  = (ratr.data || []).map(r => r.data);
+  _db.activity = (actr.data || []).map(a => a.data);
+  _db.weekPlan = {};
+  (wr.data || []).forEach(row => { _db.weekPlan[row.date_key] = row.recipe_id; });
+
+  seedIfNeeded();
+  migrateEmptySuggestedRecipes();
+
+  const saved = getSavedUser();
+  if (saved) {
+    if (saved.isGuest) {
+      currentUser = saved;
+    } else {
+      const member = getMembers().find(m => m.id === saved.id);
+      if (member) currentUser = { id: member.id, name: member.name, emoji: member.emoji, pin: member.pin, color: member.color };
+    }
+  }
+
+  loading.style.display = 'none';
+  updateNavUser();
+  renderHome();
+
+  if (!currentUser) {
+    setTimeout(showProfileOverlay, 200);
+  }
+}
+
+window.onload = function() {
+  initApp().catch(err => {
+    console.error('Supabase init failed:', err);
+    const loading = document.getElementById('loading-overlay');
+    loading.style.display = 'flex';
+    loading.innerHTML = `<div style="text-align:center;padding:24px"><div style="font-size:40px">⚠️</div><p style="color:var(--orange);font-size:18px;font-weight:700;margin-top:12px">Could not connect</p><p style="color:var(--text-muted);margin-top:8px">Check your internet connection and reload</p><button onclick="location.reload()" style="margin-top:20px;padding:10px 24px;background:var(--orange);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;cursor:pointer">Retry</button></div>`;
+  });
+};
+</script>
+</body>
+</html>
+var(--radius-sm);font-size:15px;cursor:pointer">Retry</button></div>`;
+  });
+};
+</script>
+</body>
+</html>
